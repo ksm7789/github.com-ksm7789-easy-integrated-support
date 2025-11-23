@@ -1,0 +1,2877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맞춤-easy 프로토타입</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            overflow-x: hidden;
+        }
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        /* 테이블 가로 스크롤 */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        /* 모바일에서 작은 텍스트 방지 */
+        @media (max-width: 768px) {
+            input, select, button {
+                font-size: 16px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 로그인 화면 -->
+<div id="login" class="screen active">
+    <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-indigo-600 mb-2">맞춤-easy</h1>
+                <p class="text-gray-600">강원학생맞춤통합지원시스템</p>
+            </div>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">사용자 구분</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                            <input type="radio" name="userType" value="teacher" checked class="w-4 h-4 text-indigo-600">
+                            <span class="ml-3 text-gray-700">학교</span>
+                        </label>
+                        <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                            <input type="radio" name="userType" value="coordinator" class="w-4 h-4 text-indigo-600">
+                            <span class="ml-3 text-gray-700">기관</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">이름</label>
+                    <input type="text" id="userName" placeholder="이름을 입력하세요" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none" onkeypress="if(event.key==='Enter') handleLogin()">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">비밀번호</label>
+                    <input type="password" id="userPassword" placeholder="비밀번호를 입력하세요" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none" onkeypress="if(event.key==='Enter') handleLogin()">
+                </div>
+
+                <button onclick="handleLogin()" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition shadow-lg">
+                    로그인
+                </button>
+
+                <div class="text-right mt-3">
+                    <button onclick="showScreen('registration')" class="text-sm text-indigo-600 hover:text-indigo-800 hover:underline">
+                        사용자 등록
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 사용자 등록 화면 -->
+<div id="registration" class="screen">
+    <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-2xl fade-in">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-indigo-600 mb-2">사용자 등록</h1>
+                <p class="text-gray-600">맞춤-easy 시스템 회원가입</p>
+            </div>
+            
+            <div class="space-y-6">
+                <!-- 사용자 구분 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">사용자 구분 *</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                            <input type="radio" name="regUserType" value="school" checked class="w-4 h-4 text-indigo-600" onchange="updateRegistrationFields()">
+                            <span class="ml-3 text-gray-700">학교</span>
+                        </label>
+                        <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                            <input type="radio" name="regUserType" value="institution" class="w-4 h-4 text-indigo-600" onchange="updateRegistrationFields()">
+                            <span class="ml-3 text-gray-700">기관</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- 학교 전용 필드 -->
+                    <div id="schoolFields" class="col-span-2 space-y-4">
+                        <!-- 학교명 (맨 위로 이동) -->
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">학교명 *</label>
+                            <div class="flex space-x-2">
+                                <input type="text" id="regOrgName" placeholder="학교 찾기 버튼을 클릭하세요" readonly class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:border-indigo-500 focus:outline-none">
+                                <button type="button" onclick="openSchoolSearchModal()" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition whitespace-nowrap">
+                                    학교 찾기
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">학교 찾기 버튼을 클릭하여 학교를 검색하세요</p>
+                        </div>
+                        
+                        <!-- 학교 유형 및 지역교육청 (자동 입력) -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">학교 유형</label>
+                                <input type="text" id="schoolType" placeholder="자동 입력됩니다" readonly class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">지역교육청</label>
+                                <input type="text" id="eduOffice" placeholder="자동 입력됩니다" readonly class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 기관 전용 필드 -->
+                    <div id="institutionFields" class="col-span-2 grid grid-cols-2 gap-4" style="display: none;">
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <span id="orgTypeLabel">기관명</span> *
+                            </label>
+                            <input type="text" id="regOrgNameInstitution" placeholder="예: 강원학력지원센터" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">기관 유형 * (중복 선택 가능)</label>
+                            <button type="button" onclick="openInstitutionTypeModal()" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg hover:border-indigo-500 focus:border-indigo-500 focus:outline-none text-left flex items-center justify-between">
+                                <span id="selectedInstitutionTypeText" class="text-gray-400">기관 유형을 선택하세요</span>
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <input type="hidden" id="selectedInstitutionType" value="">
+                        </div>
+                        
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">지원 가능 지역 * (중복 선택 가능)</label>
+                            <button type="button" onclick="openRegionModal()" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg hover:border-indigo-500 focus:border-indigo-500 focus:outline-none text-left flex items-center justify-between">
+                                <span id="selectedRegionText" class="text-gray-400">지원 가능 지역을 선택하세요</span>
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <input type="hidden" id="selectedRegion" value="">
+                            <p class="text-xs text-gray-500 mt-1">전체 선택 시 모든 지역이 선택됩니다</p>
+                        </div>
+                    </div>
+
+                    <!-- 담당자 정보 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">담당자 이름 *</label>
+                        <input type="text" id="regName" placeholder="홍길동" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">담당 업무 *</label>
+                        <button type="button" id="workSelectButton" onclick="openWorkModal()" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg hover:border-indigo-500 focus:border-indigo-500 focus:outline-none text-left flex items-center justify-between">
+                            <span id="selectedWorkText" class="text-gray-400">담당 업무를 선택하세요</span>
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <input type="hidden" id="selectedWork" value="">
+                    </div>
+
+                    <!-- 연락처 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">연락처 *</label>
+                        <input type="tel" placeholder="010-0000-0000" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">이메일 *</label>
+                        <input type="email" placeholder="example@email.com" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                    </div>
+
+                    <!-- 비밀번호 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">비밀번호 *</label>
+                        <input type="password" id="regPassword" placeholder="비밀번호를 입력하세요" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">비밀번호 확인 *</label>
+                        <input type="password" id="regPasswordConfirm" placeholder="비밀번호를 다시 입력하세요" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 개인정보 동의 -->
+                <div class="border-t pt-6">
+                    <label class="flex items-start cursor-pointer">
+                        <input type="checkbox" class="w-5 h-5 text-indigo-600 rounded mt-1">
+                        <div class="ml-3">
+                            <span class="text-sm font-medium text-gray-700">개인정보 수집 및 이용 동의 *</span>
+                            <p class="text-xs text-gray-500 mt-1">맞춤-easy 시스템 사용을 위한 필수 동의 사항입니다.</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- 버튼 -->
+                <div class="flex space-x-3 pt-6">
+                    <button onclick="cancelRegistration()" class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50">
+                        취소
+                    </button>
+                    <button onclick="handleRegistration()" class="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 shadow-lg">
+                        등록하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 학생 목록 화면 -->
+<div id="studentList" class="screen">
+    <div class="min-h-screen bg-gray-50 fade-in">
+        <nav class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-2 sm:px-4 py-3 sm:py-4">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 sm:mb-4 gap-2">
+                    <h1 class="text-xl sm:text-2xl font-bold text-indigo-600">맞춤-easy</h1>
+                    <div class="flex items-center space-x-2 sm:space-x-4 text-sm sm:text-base">
+                        <!-- 1번 위치: 교사 정보 표시 -->
+                        <span class="text-gray-700">
+                            <span id="userNameDisplay">홍담임</span> (<span id="orgNameDisplay">화천초</span>, <span id="userWorkDisplay">3-2 담임교사</span>)
+                        </span>
+                        <button onclick="showScreen('login')" class="px-3 py-1.5 sm:px-4 sm:py-2 text-gray-600 hover:text-gray-800 text-sm sm:text-base">로그아웃</button>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between border-t pt-3 gap-3">
+                    <div class="flex flex-wrap gap-2 sm:space-x-3" id="studentListNav">
+                        <button onclick="showScreen('studentList')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-white bg-indigo-600 rounded-lg font-medium shadow-md border-2 border-indigo-600 text-sm sm:text-base">학생목록</button>
+                        <button id="input1NavBtn" onclick="showScreen('input1')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">입력(선택1)</button>
+                        <button id="input2NavBtn" onclick="showScreen('input2')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">입력(선택2)</button>
+                        <button id="viewNavBtn" onclick="showScreen('view')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">조회</button>
+                    </div>
+                    <!-- 담임교사용 학생명렬표 업로드 버튼 (조건부 표시) -->
+                    <div id="uploadButtonContainer" style="display:none;">
+                        <div class="flex flex-col items-end space-y-2">
+                            <label for="studentExcelUpload" class="px-4 py-3 bg-lime-500 text-white rounded-lg hover:bg-lime-600 font-medium cursor-pointer flex items-center space-x-2 shadow-sm transition-colors duration-200">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                                <span>학생명렬표 업로드</span>
+                            </label>
+                            <a href="#" onclick="downloadExcelTemplate()" class="text-sm text-gray-600 hover:text-gray-800 underline flex items-center space-x-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <span>양식 다운로드</span>
+                            </a>
+                        </div>
+                        <input type="file" id="studentExcelUpload" accept=".xlsx,.xls" style="display:none;" onchange="handleExcelUpload(event)">
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
+            <div class="bg-white rounded-xl shadow-sm p-3 sm:p-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">학생 목록</h2>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-1">학년/반을 선택하고 검색 버튼을 클릭하세요</p>
+                    </div>
+                    <!-- 2번 위치: 학년/반 선택 필터 -->
+                    <div id="gradeClassFilters" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <!-- JavaScript로 동적 생성 -->
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto table-container">
+                    <table class="w-full min-w-[640px]">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">학교명</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">학년</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">반</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">번호</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">이름</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">작성</th>
+                                <!-- 3번 위치: 진행상황 열 -->
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">진행상황</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- JavaScript로 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 입력 화면 (선택1) -->
+<div id="input1" class="screen">
+    <div class="min-h-screen bg-gray-50 fade-in">
+        <nav class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-2 sm:px-4 py-3 sm:py-4">
+                <div class="flex items-center justify-between mb-3 sm:mb-4">
+                    <h1 class="text-xl sm:text-2xl font-bold text-indigo-600">맞춤-easy</h1>
+                    <button onclick="showScreen('studentList')" class="px-3 py-1.5 sm:px-4 sm:py-2 text-gray-600 hover:text-gray-800 text-sm sm:text-base">← 돌아가기</button>
+                </div>
+                <div class="flex flex-wrap gap-2 border-t pt-3">
+                    <button onclick="showScreen('studentList')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">학생목록</button>
+                    <button onclick="showScreen('input1')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-white bg-indigo-600 rounded-lg font-medium shadow-md border-2 border-indigo-600 text-sm sm:text-base">입력(선택1)</button>
+                    <button onclick="showScreen('input2')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">입력(선택2)</button>
+                    <button id="viewNavBtn1" onclick="showScreen('view')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">조회</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-5xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                <div class="flex items-center space-x-3 sm:space-x-4">
+                    <div class="bg-indigo-100 rounded-full p-2 sm:p-3">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-800" id="studentName1">홍길동</h3>
+                        <p class="text-sm sm:text-base text-gray-600" id="studentInfo1">3학년 2반 15번</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-800 mb-4 sm:mb-6">관찰 내용 작성 (선택1: 동일 시트)</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8">
+                    <!-- 담임교사 작성 -->
+                    <div id="teacherContentInput1" class="border-b lg:border-b-0 lg:border-r pb-4 lg:pb-0 pr-0 lg:pr-8">
+                        <h3 class="text-base sm:text-lg font-bold text-indigo-600 mb-4 sm:mb-6 pb-2 sm:pb-3 border-b">담임교사 작성</h3>
+                        
+                        <div class="space-y-5">
+                            <div class="space-y-2" data-category="학력">
+                                <h4 class="font-semibold text-gray-700">학력</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">기초학력 미달</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">학습 지원 필요</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="복지">
+                                <h4 class="font-semibold text-gray-700">복지</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">경제적 어려움</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">복지 지원 필요</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="상담">
+                                <h4 class="font-semibold text-gray-700">상담</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">심리 상담 필요</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">또래 관계</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="보건">
+                                <h4 class="font-semibold text-gray-700">보건</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">건강 관리 필요</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">약물 관리</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="영양">
+                                <h4 class="font-semibold text-gray-700">영양</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">식습관 지도</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">영양 지원 필요</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="특수">
+                                <h4 class="font-semibold text-gray-700">특수</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">경계선지능</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">ADHD</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <span class="text-sm text-gray-700">기타 특수교육 필요</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 업무담당자 작성 -->
+                    <div id="coordinatorContentInput1" class="pt-4 lg:pt-0 pl-0 lg:pl-8">
+                        <h3 class="text-base sm:text-lg font-bold text-purple-600 mb-4 sm:mb-6 pb-2 sm:pb-3 border-b">업무담당자 작성</h3>
+                        
+                        <div class="space-y-5">
+                            <div class="space-y-2" data-category="학력">
+                                <h4 class="font-semibold text-gray-700">학력</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">기초학력 미달</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">학습 지원 필요</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="복지">
+                                <h4 class="font-semibold text-gray-700">복지</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">경제적 어려움</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">복지 지원 필요</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="상담">
+                                <h4 class="font-semibold text-gray-700">상담</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">심리 상담 필요</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">또래 관계</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="보건">
+                                <h4 class="font-semibold text-gray-700">보건</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">건강 관리 필요</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">약물 관리</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="영양">
+                                <h4 class="font-semibold text-gray-700">영양</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">식습관 지도</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">영양 지원 필요</span>
+                                </label>
+                            </div>
+                            
+                            <div class="space-y-2" data-category="특수">
+                                <h4 class="font-semibold text-gray-700">특수</h4>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">경계선지능</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">ADHD</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                    <span class="text-sm text-gray-700">기타 특수교육 필요</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-end gap-2 sm:space-x-4 mt-6 sm:mt-8 pt-4 sm:pt-6 border-t">
+                    <button onclick="showScreen('studentList')" class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm sm:text-base">
+                        취소
+                    </button>
+                    <button onclick="handleSave()" class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold text-sm sm:text-base">
+                        저장
+                    </button>
+                    <button onclick="handleSend()" class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold text-sm sm:text-base">
+                        전송
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 지원 내용 조회 모달 -->
+<div id="supportModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-4xl w-full mx-4 fade-in max-h-[85vh] overflow-y-auto">
+        <div class="mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">지원 내용 조회</h3>
+                    <p class="text-sm text-gray-600">학생: <span id="supportStudentName" class="font-semibold">홍길동</span> (<span id="supportStudentInfo">3학년 2반 15번</span>)</p>
+                </div>
+                <button onclick="closeSupportModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <!-- 기관별 지원 내용 -->
+            <div class="border-2 border-green-200 rounded-lg p-6 bg-green-50">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="text-lg font-bold text-green-800">강원학력지원센터</h4>
+                    <span class="px-3 py-1 bg-green-600 text-white text-xs rounded-full">학력 지원</span>
+                </div>
+                <div class="bg-white rounded-lg p-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-600">지원 날짜</p>
+                            <p class="font-semibold">2024-11-01</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">담당자</p>
+                            <p class="font-semibold">이선생 (학력 지원)</p>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">지원 내용</p>
+                        <p class="text-sm bg-gray-50 p-3 rounded">방과후 학습 지원 프로그램 연계 완료. 주 3회 수학 보충 학습 진행 중</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-2 border-blue-200 rounded-lg p-6 bg-blue-50">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="text-lg font-bold text-blue-800">강원복지지원센터</h4>
+                    <span class="px-3 py-1 bg-blue-600 text-white text-xs rounded-full">복지 지원</span>
+                </div>
+                <div class="bg-white rounded-lg p-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-600">지원 날짜</p>
+                            <p class="font-semibold">2024-11-05</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">담당자</p>
+                            <p class="font-semibold">김복지 (복지 지원)</p>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">지원 내용</p>
+                        <p class="text-sm bg-gray-50 p-3 rounded">교복 및 학용품 지원 완료. 월 10만원 학습비 지원 진행 중</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-2 border-purple-200 rounded-lg p-6 bg-purple-50">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="text-lg font-bold text-purple-800">강원상담지원센터</h4>
+                    <span class="px-3 py-1 bg-purple-600 text-white text-xs rounded-full">상담 지원</span>
+                </div>
+                <div class="bg-white rounded-lg p-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-600">지원 날짜</p>
+                            <p class="font-semibold">2024-11-07</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">담당자</p>
+                            <p class="font-semibold">박상담 (상담 지원)</p>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">지원 내용</p>
+                        <p class="text-sm bg-gray-50 p-3 rounded">또래관계 개선 상담 진행 중. 주 1회 개인 상담 및 그룹 활동 참여</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end mt-6">
+            <button onclick="closeSupportModal()" class="px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700">
+                닫기
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 성공 모달 -->
+<div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 fade-in">
+        <div class="text-center">
+            <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
+                <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">전송 완료</h3>
+            <p class="text-gray-600 mb-6">
+                학력, 복지, 상담, 보건, 영양, 특수<br>관련 기관에 전송되었습니다.
+            </p>
+            <div class="text-sm text-gray-500">잠시 후 자동으로 돌아갑니다...</div>
+        </div>
+    </div>
+</div>
+
+<!-- 입력 화면 (선택2) -->
+<div id="input2" class="screen">
+    <div class="min-h-screen bg-gray-50 fade-in">
+        <nav class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-2 sm:px-4 py-3 sm:py-4">
+                <div class="flex items-center justify-between mb-3 sm:mb-4">
+                    <h1 class="text-xl sm:text-2xl font-bold text-indigo-600">맞춤-easy</h1>
+                    <button onclick="showScreen('studentList')" class="px-3 py-1.5 sm:px-4 sm:py-2 text-gray-600 hover:text-gray-800 text-sm sm:text-base">← 돌아가기</button>
+                </div>
+                <div class="flex flex-wrap gap-2 border-t pt-3">
+                    <button onclick="showScreen('studentList')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">학생목록</button>
+                    <button onclick="showScreen('input1')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">입력(선택1)</button>
+                    <button onclick="showScreen('input2')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-white bg-indigo-600 rounded-lg font-medium shadow-md border-2 border-indigo-600 text-sm sm:text-base">입력(선택2)</button>
+                    <button id="viewNavBtn2" onclick="showScreen('view')" class="flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 text-gray-700 bg-white rounded-lg font-medium border-2 border-gray-300 hover:border-indigo-400 hover:bg-indigo-50 text-sm sm:text-base">조회</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-5xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+                <div class="flex items-center space-x-3 sm:space-x-4">
+                    <div class="bg-indigo-100 rounded-full p-2 sm:p-3">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-800" id="studentName2">홍길동</h3>
+                        <p class="text-sm sm:text-base text-gray-600" id="studentInfo2">3학년 2반 15번</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="border-b">
+                    <div class="flex">
+                        <button onclick="switchTab('teacher')" id="teacherTab" class="flex-1 px-3 sm:px-6 py-3 sm:py-4 font-semibold bg-indigo-600 text-white text-sm sm:text-base">
+                            담임교사 작성
+                        </button>
+                        <button onclick="switchTab('coordinator')" id="coordinatorTab" class="flex-1 px-3 sm:px-6 py-3 sm:py-4 font-semibold bg-gray-50 text-gray-600 hover:bg-gray-100 text-sm sm:text-base">
+                            업무담당자 작성
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-8">
+                    <h2 class="text-lg sm:text-xl font-bold text-gray-800 mb-4 sm:mb-6">관찰 내용 작성 (선택2: 개별 시트)</h2>
+                    
+                    <div id="teacherContent" class="space-y-5">
+                        <div class="space-y-2" data-category="학력">
+                            <h4 class="font-semibold text-gray-700">학력</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">기초학력 미달</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">학습 지원 필요</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="복지">
+                            <h4 class="font-semibold text-gray-700">복지</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">경제적 어려움</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">복지 지원 필요</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="상담">
+                            <h4 class="font-semibold text-gray-700">상담</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">심리 상담 필요</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">또래 관계</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="보건">
+                            <h4 class="font-semibold text-gray-700">보건</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">건강 관리 필요</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">약물 관리</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="영양">
+                            <h4 class="font-semibold text-gray-700">영양</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">식습관 지도</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">영양 지원 필요</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="특수">
+                            <h4 class="font-semibold text-gray-700">특수</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">경계선지능</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">ADHD</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                <span class="text-sm text-gray-700">기타 특수교육 필요</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="coordinatorContent" class="space-y-5" style="display: none;">
+                        <div class="space-y-2" data-category="학력">
+                            <h4 class="font-semibold text-gray-700">학력</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">기초학력 미달</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">학습 지원 필요</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="복지">
+                            <h4 class="font-semibold text-gray-700">복지</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">경제적 어려움</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">복지 지원 필요</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="상담">
+                            <h4 class="font-semibold text-gray-700">상담</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">심리 상담 필요</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">또래 관계</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="보건">
+                            <h4 class="font-semibold text-gray-700">보건</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">건강 관리 필요</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">약물 관리</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="영양">
+                            <h4 class="font-semibold text-gray-700">영양</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">식습관 지도</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">영양 지원 필요</span>
+                            </label>
+                        </div>
+                        
+                        <div class="space-y-2" data-category="특수">
+                            <h4 class="font-semibold text-gray-700">특수</h4>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">경계선지능</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">ADHD</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-purple-600 rounded">
+                                <span class="text-sm text-gray-700">기타 특수교육 필요</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row justify-end gap-2 sm:space-x-4 mt-6 sm:mt-8 pt-4 sm:pt-6 border-t">
+                        <button onclick="showScreen('studentList')" class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm sm:text-base">
+                            취소
+                        </button>
+                        <button onclick="handleSave()" class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold text-sm sm:text-base">
+                            저장
+                        </button>
+                        <button onclick="handleSend()" class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold text-sm sm:text-base">
+                            전송
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 조회 화면 -->
+<div id="view" class="screen">
+    <div class="min-h-screen bg-gray-50 fade-in">
+        <nav class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-2 sm:px-4 py-3 sm:py-4">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 sm:mb-4 gap-2">
+                    <h1 class="text-xl sm:text-2xl font-bold text-indigo-600">맞춤-easy</h1>
+                    <div class="flex items-center space-x-2 sm:space-x-4 text-sm sm:text-base">
+                        <span class="text-gray-700"><span id="coordNameDisplay">김철수</span>(<span id="coordTypeDisplay">강원학력지원센터, 학력업무지원</span>)</span>
+                        <button onclick="showScreen('login')" class="px-3 py-1.5 sm:px-4 sm:py-2 text-gray-600 hover:text-gray-800">로그아웃</button>
+                    </div>
+                </div>
+                <div class="flex gap-2 border-t pt-3">
+                    <button onclick="showScreen('view')" class="px-4 sm:px-6 py-2 sm:py-3 text-white bg-indigo-600 rounded-lg font-medium shadow-md border-2 border-indigo-600 text-sm sm:text-base">조회</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8" id="categoryCards">
+                <div class="bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl shadow-lg p-3 sm:p-5 text-blue-800">
+                    <div class="text-xl sm:text-2xl font-bold mb-1">1명</div>
+                    <div class="text-xs sm:text-sm text-blue-700">학력 지원 필요</div>
+                </div>
+                <div class="bg-gradient-to-br from-green-100 to-green-200 rounded-xl shadow-lg p-3 sm:p-5 text-green-800">
+                    <div class="text-xl sm:text-2xl font-bold mb-1">1명</div>
+                    <div class="text-xs sm:text-sm text-green-700">복지 지원 필요</div>
+                </div>
+                <div class="bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl shadow-lg p-3 sm:p-5 text-purple-800">
+                    <div class="text-xl sm:text-2xl font-bold mb-1">1명</div>
+                    <div class="text-xs sm:text-sm text-purple-700">상담 지원 필요</div>
+                </div>
+                <div class="bg-gradient-to-br from-red-100 to-red-200 rounded-xl shadow-lg p-5 text-red-800">
+                    <div class="text-2xl font-bold mb-1">1명</div>
+                    <div class="text-sm text-red-700">보건 지원 필요</div>
+                </div>
+                <div class="bg-gradient-to-br from-orange-100 to-orange-200 rounded-xl shadow-lg p-5 text-orange-800">
+                    <div class="text-2xl font-bold mb-1">1명</div>
+                    <div class="text-sm text-orange-700">영양 지원 필요</div>
+                </div>
+                <div class="bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-xl shadow-lg p-5 text-indigo-800">
+                    <div class="text-2xl font-bold mb-1">1명</div>
+                    <div class="text-sm text-indigo-700">특수교육 필요</div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4 sm:mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-indigo-600">전송받은 학생 목록</h2>
+                </div>
+
+                <div class="overflow-x-auto table-container">
+                    <table class="w-full min-w-[800px]">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">학교</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">학년반</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">이름</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">카테고리</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">항목</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">작성자</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">날짜</th>
+                                <th class="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">진행상황</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="viewTableBody">
+                            <!-- JavaScript로 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 지원 내용 입력 모달 -->
+<div id="supportInputModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full mx-4 fade-in">
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-2xl font-bold text-gray-900">지원 내용 입력</h3>
+                <button onclick="closeSupportInputModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">지원 날짜</label>
+                    <input type="date" id="supportDate" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">담당자</label>
+                    <input type="text" id="supportCoordinator" readonly class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50" value="">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">지원 내용</label>
+                <textarea id="supportContent" rows="5" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-indigo-500 focus:outline-none resize-none" placeholder="지원 내용을 입력하세요"></textarea>
+            </div>
+
+            <div class="flex justify-end space-x-4 pt-4">
+                <button onclick="closeSupportInputModal()" class="px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                    취소
+                </button>
+                <button onclick="saveSupportContent()" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold">
+                    저장
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 등록 성공 모달 -->
+<div id="registrationModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 fade-in">
+        <div class="text-center">
+            <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
+                <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">등록 완료</h3>
+            <p class="text-gray-600 mb-6">
+                사용자 등록이 완료되었습니다.<br>
+                관리자 승인 후 로그인 가능합니다.
+            </p>
+            <button onclick="closeRegistrationModal()" class="w-full px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700">
+                확인
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 담당 업무 선택 모달 -->
+<div id="workModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 fade-in max-h-[80vh] overflow-y-auto">
+        <div class="mb-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">담당 업무 선택</h3>
+            <p class="text-sm text-gray-600">담당하는 업무를 모두 선택해주세요 (중복 선택 가능)</p>
+        </div>
+        
+        <div class="space-y-3">
+            <!-- 교장/교감 (학교만) - 맨 위 -->
+            <div id="workOptionPrincipal" style="display: none;">
+                <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                    <input type="checkbox" name="workCategory" value="교장/교감" class="w-5 h-5 text-indigo-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-semibold text-gray-900">교장 / 교감</span>
+                        <p class="text-sm text-gray-500">학교 관리자</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- 기관장 (기관만) - 맨 위 -->
+            <div id="workOptionDirector" style="display: none;">
+                <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                    <input type="checkbox" name="workCategory" value="기관장" class="w-5 h-5 text-indigo-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-semibold text-gray-900">기관장</span>
+                        <p class="text-sm text-gray-500">기관 관리자</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- 담임교사 (학교만) -->
+            <div id="workOptionTeacher" style="display: none;">
+                <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                    <input type="checkbox" name="workCategory" value="담임교사" class="w-5 h-5 text-indigo-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-semibold text-gray-900">담임교사</span>
+                        <p class="text-sm text-gray-500">학급 담임 업무</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- 학력 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                <input type="checkbox" name="workCategory" value="학력" class="w-5 h-5 text-blue-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">학력 지원</span>
+                    <p class="text-sm text-gray-500">기초학력, 학습 지원</p>
+                </div>
+            </label>
+
+            <!-- 복지 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-green-50 transition">
+                <input type="checkbox" name="workCategory" value="복지" class="w-5 h-5 text-green-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">복지 지원</span>
+                    <p class="text-sm text-gray-500">경제적 지원, 복지 프로그램</p>
+                </div>
+            </label>
+
+            <!-- 상담 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-purple-50 transition">
+                <input type="checkbox" name="workCategory" value="상담" class="w-5 h-5 text-purple-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">상담 지원</span>
+                    <p class="text-sm text-gray-500">심리 상담, 또래 관계</p>
+                </div>
+            </label>
+
+            <!-- 보건 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-red-50 transition">
+                <input type="checkbox" name="workCategory" value="보건" class="w-5 h-5 text-red-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">보건 지원</span>
+                    <p class="text-sm text-gray-500">건강 관리, 약물 관리</p>
+                </div>
+            </label>
+
+            <!-- 영양 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-orange-50 transition">
+                <input type="checkbox" name="workCategory" value="영양" class="w-5 h-5 text-orange-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">영양 지원</span>
+                    <p class="text-sm text-gray-500">식습관 지도, 영양 관리</p>
+                </div>
+            </label>
+
+            <!-- 특수 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                <input type="checkbox" name="workCategory" value="특수" class="w-5 h-5 text-indigo-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">특수교육 지원</span>
+                    <p class="text-sm text-gray-500">경계선지능, ADHD 등</p>
+                </div>
+            </label>
+
+            <!-- 학교 시스템 관리자 (학교만) -->
+            <div id="workOptionAdmin" style="display: none;">
+                <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                    <input type="checkbox" name="workCategory" value="학교 시스템 관리자" class="w-5 h-5 text-gray-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-semibold text-gray-900">학교 시스템 관리자</span>
+                        <p class="text-sm text-gray-500">시스템 전체 관리 및 운영</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- 기관 시스템 관리자 (기관만) - 맨 아래 -->
+            <div id="workOptionInstitutionAdmin" style="display: none;">
+                <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                    <input type="checkbox" name="workCategory" value="기관 시스템 관리자" class="w-5 h-5 text-gray-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-semibold text-gray-900">기관 시스템 관리자</span>
+                        <p class="text-sm text-gray-500">시스템 전체 관리 및 운영</p>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <div class="flex space-x-3 mt-6">
+            <button onclick="closeWorkModal()" class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50">
+                취소
+            </button>
+            <button onclick="confirmWorkSelection()" class="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700">
+                확인
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 기관 유형 선택 모달 -->
+<div id="institutionTypeModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 fade-in max-h-[80vh] overflow-y-auto">
+        <div class="mb-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">기관 유형 선택</h3>
+            <p class="text-sm text-gray-600">기관 유형을 모두 선택해주세요 (중복 선택 가능)</p>
+        </div>
+        
+        <div class="space-y-3">
+            <!-- 학력 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                <input type="checkbox" name="institutionTypeModal" value="학력" class="w-5 h-5 text-blue-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">학력 지원</span>
+                    <p class="text-sm text-gray-500">기초학력, 학습 지원</p>
+                </div>
+            </label>
+
+            <!-- 복지 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-green-50 transition">
+                <input type="checkbox" name="institutionTypeModal" value="복지" class="w-5 h-5 text-green-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">복지 지원</span>
+                    <p class="text-sm text-gray-500">경제적 지원, 복지 프로그램</p>
+                </div>
+            </label>
+
+            <!-- 상담 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-purple-50 transition">
+                <input type="checkbox" name="institutionTypeModal" value="상담" class="w-5 h-5 text-purple-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">상담 지원</span>
+                    <p class="text-sm text-gray-500">심리 상담, 또래 관계</p>
+                </div>
+            </label>
+
+            <!-- 보건 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-red-50 transition">
+                <input type="checkbox" name="institutionTypeModal" value="보건" class="w-5 h-5 text-red-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">보건 지원</span>
+                    <p class="text-sm text-gray-500">건강 관리, 약물 관리</p>
+                </div>
+            </label>
+
+            <!-- 영양 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-orange-50 transition">
+                <input type="checkbox" name="institutionTypeModal" value="영양" class="w-5 h-5 text-orange-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">영양 지원</span>
+                    <p class="text-sm text-gray-500">식습관 지도, 영양 관리</p>
+                </div>
+            </label>
+
+            <!-- 특수 -->
+            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-indigo-50 transition">
+                <input type="checkbox" name="institutionTypeModal" value="특수" class="w-5 h-5 text-indigo-600 rounded">
+                <div class="ml-3">
+                    <span class="font-semibold text-gray-900">특수교육 지원</span>
+                    <p class="text-sm text-gray-500">경계선지능, ADHD 등</p>
+                </div>
+            </label>
+        </div>
+
+        <div class="flex space-x-3 mt-6">
+            <button onclick="closeInstitutionTypeModal()" class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50">
+                취소
+            </button>
+            <button onclick="confirmInstitutionTypeSelection()" class="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700">
+                확인
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 지원 가능 지역 선택 모달 -->
+<div id="regionModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 fade-in max-h-[80vh] overflow-y-auto">
+        <div class="mb-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">지원 가능 지역 선택</h3>
+            <p class="text-sm text-gray-600">지원 가능한 지역을 모두 선택해주세요 (중복 선택 가능)</p>
+        </div>
+        
+        <div class="space-y-3">
+            <!-- 전체 선택 옵션 -->
+            <label class="flex items-center p-4 border-2 border-indigo-300 bg-indigo-50 rounded-lg cursor-pointer hover:bg-indigo-100 transition">
+                <input type="checkbox" id="regionSelectAll" value="전체" class="w-5 h-5 text-indigo-600 rounded" onchange="toggleAllRegions()">
+                <div class="ml-3">
+                    <span class="font-bold text-indigo-900">전체 지역</span>
+                    <p class="text-sm text-indigo-600">모든 지역 선택</p>
+                </div>
+            </label>
+
+            <!-- 개별 지역들 -->
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="춘천" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">춘천</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="원주" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">원주</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="강릉" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">강릉</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="동해" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">동해</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="태백" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">태백</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="속초양양" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">속초양양</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="삼척" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">삼척</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="홍천" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">홍천</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="횡성" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">횡성</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="영월" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">영월</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="평창" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">평창</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="정선" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">정선</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="철원" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">철원</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="화천" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">화천</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="양구" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">양구</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="인제" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">인제</span>
+            </label>
+
+            <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                <input type="checkbox" name="regionModal" value="고성" class="w-4 h-4 text-indigo-600 rounded" onchange="updateRegionSelectAll()">
+                <span class="ml-3 text-gray-900">고성</span>
+            </label>
+        </div>
+
+        <div class="flex space-x-3 mt-6">
+            <button onclick="closeRegionModal()" class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50">
+                취소
+            </button>
+            <button onclick="confirmRegionSelection()" class="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700">
+                확인
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 학교 찾기 모달 -->
+<div id="schoolSearchModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full mx-4 fade-in max-h-[85vh] overflow-hidden flex flex-col">
+        <div class="mb-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">학교 찾기</h3>
+            <p class="text-sm text-gray-600">학교 유형과 지역을 먼저 선택하신 후 학교를 검색하세요</p>
+        </div>
+        
+        <!-- 검색 필터 -->
+        <div class="space-y-3 mb-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">학교 유형</label>
+                    <select id="searchSchoolType" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" onchange="filterSchools()">
+                        <option value="">전체</option>
+                        <option value="초등학교">초등학교</option>
+                        <option value="중학교">중학교</option>
+                        <option value="고등학교">고등학교</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">지역교육청</label>
+                    <select id="searchEduOffice" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" onchange="filterSchools()">
+                        <option value="">전체</option>
+                        <option value="춘천">춘천교육지원청</option>
+                        <option value="원주">원주교육지원청</option>
+                        <option value="강릉">강릉교육지원청</option>
+                        <option value="동해">동해교육지원청</option>
+                        <option value="태백">태백교육지원청</option>
+                        <option value="속초양양">속초양양교육지원청</option>
+                        <option value="삼척">삼척교육지원청</option>
+                        <option value="홍천">홍천교육지원청</option>
+                        <option value="횡성">횡성교육지원청</option>
+                        <option value="영월">영월교육지원청</option>
+                        <option value="평창">평창교육지원청</option>
+                        <option value="정선">정선교육지원청</option>
+                        <option value="철원">철원교육지원청</option>
+                        <option value="화천">화천교육지원청</option>
+                        <option value="양구">양구교육지원청</option>
+                        <option value="인제">인제교육지원청</option>
+                        <option value="고성">고성교육지원청</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">학교명 검색</label>
+                <div class="relative">
+                    <input type="text" id="searchSchoolName" placeholder="학교 이름을 입력하세요" class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg text-sm" oninput="filterSchools()" onkeypress="handleSearchKeyPress(event)">
+                    <button type="button" onclick="filterSchools()" class="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 text-gray-400 hover:text-indigo-600 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 학교 목록 -->
+        <div class="flex-1 overflow-y-auto border border-gray-200 rounded-lg" style="max-height: 400px;">
+            <div id="schoolList" class="divide-y divide-gray-200">
+                <!-- 학교 목록이 여기에 동적으로 추가됩니다 -->
+            </div>
+        </div>
+
+        <div class="flex space-x-3 mt-6">
+            <button onclick="closeSchoolSearchModal()" class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50">
+                취소
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 전역 변수
+let currentStudent = { name: '홍길동', grade: 3, class: 2, number: 15 };
+let currentUserInfo = {
+    name: '홍담임',
+    work: '담임교사',
+    grade: 3,
+    classNum: 2,
+    school: '화천초등학교'
+};
+
+// 학생 데이터 (예시)
+// ========== 학생 데이터 (학교별 정리) ==========
+const studentsData = [
+    // === 화천초등학교 (초등학교) ===
+    // 3학년 2반
+    { number: 15, name: '홍길동', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['학력', '복지', '상담'] },
+    { number: 16, name: '김철수', grade: 3, class: 2, school: '화천초등학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['학력'] },
+    { number: 17, name: '이영희', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'inProgress', categories: ['복지', '보건'] },
+    { number: 18, name: '박지훈', grade: 3, class: 2, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    { number: 19, name: '최민수', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'waiting', categories: ['상담', '영양'] },
+    { number: 20, name: '정수진', grade: 3, class: 2, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    
+    // 3학년 1반
+    { number: 1, name: '한민호', grade: 3, class: 1, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['특수', '보건'] },
+    { number: 2, name: '서영미', grade: 3, class: 1, school: '화천초등학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['학력', '상담'] },
+    { number: 3, name: '윤지후', grade: 3, class: 1, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    
+    // === 평창중학교 (중학교) ===
+    // 3학년 1반
+    { number: 1, name: '강민호', grade: 3, class: 1, school: '평창중학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'inProgress', categories: ['복지', '영양'] },
+    { number: 2, name: '손유진', grade: 3, class: 1, school: '평창중학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['상담'] },
+    { number: 3, name: '노하늘', grade: 3, class: 1, school: '평창중학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    
+    // === 춘천고등학교 (고등학교) ===
+    // 2학년 1반
+    { number: 1, name: '조하늘', grade: 2, class: 1, school: '춘천고등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['학력', '특수'] },
+    { number: 2, name: '백준서', grade: 2, class: 1, school: '춘천고등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    
+    // === 강원중학교 (중학교) ===
+    // 1학년 1반
+    { number: 1, name: '안서현', grade: 1, class: 1, school: '강원중학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['보건', '영양'] },
+    { number: 2, name: '황도윤', grade: 1, class: 1, school: '강원중학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] }
+];
+
+function showScreen(screenId) {
+    // 교장/교감/기관장만 입력 화면 접근 불가 (기관 담당자는 가능)
+    if ((screenId === 'input1' || screenId === 'input2') && 
+        (currentUserInfo.role === 'principal' || currentUserInfo.role === 'coordinator_director')) {
+        alert('관리자는 입력 화면에 접근할 수 없습니다.');
+        return;
+    }
+    
+    // 교사는 조회 화면 접근 불가
+    if (screenId === 'view' && currentUserInfo.role === 'teacher') {
+        alert('교사는 조회 화면에 접근할 수 없습니다.');
+        return;
+    }
+    
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    
+    // input1 화면 진입 시 권한에 따른 영역 제어
+    if (screenId === 'input1') {
+        updateInput1Permissions();
+    }
+    
+    // input2 화면 진입 시 권한에 따른 탭 및 영역 제어
+    if (screenId === 'input2') {
+        updateInput2Permissions();
+    }
+}
+
+// 네비게이션 버튼 표시/숨김 제어
+function updateNavigationButtons() {
+    const role = currentUserInfo.role;
+    
+    // 입력 버튼들 (학생목록 화면)
+    const input1NavBtn = document.getElementById('input1NavBtn');
+    const input2NavBtn = document.getElementById('input2NavBtn');
+    
+    // 조회 버튼들 (학생목록, 입력1, 입력2 화면)
+    const viewNavBtn = document.getElementById('viewNavBtn');
+    const viewNavBtn1 = document.getElementById('viewNavBtn1');
+    const viewNavBtn2 = document.getElementById('viewNavBtn2');
+    
+    // 교장/교감/기관장만 입력 버튼 숨기기 (기관 담당자는 표시)
+    if (role === 'principal' || role === 'coordinator_director') {
+        if (input1NavBtn) input1NavBtn.style.display = 'none';
+        if (input2NavBtn) input2NavBtn.style.display = 'none';
+    } else {
+        if (input1NavBtn) input1NavBtn.style.display = 'block';
+        if (input2NavBtn) input2NavBtn.style.display = 'block';
+    }
+    
+    // 교사는 조회 버튼 숨기기
+    if (role === 'teacher') {
+        if (viewNavBtn) viewNavBtn.style.display = 'none';
+        if (viewNavBtn1) viewNavBtn1.style.display = 'none';
+        if (viewNavBtn2) viewNavBtn2.style.display = 'none';
+    } else {
+        if (viewNavBtn) viewNavBtn.style.display = 'block';
+        if (viewNavBtn1) viewNavBtn1.style.display = 'block';
+        if (viewNavBtn2) viewNavBtn2.style.display = 'block';
+    }
+}
+
+// 학교명/기관명 간소화 함수
+function simplifySchoolName(fullName) {
+    // "학교" 또는 "등학교" 제거
+    return fullName.replace('등학교', '').replace('학교', '');
+}
+
+// 로그인 처리
+function handleLogin() {
+    try {
+        const userName = document.getElementById('userName').value || '홍담임';
+        const userType = document.querySelector('input[name="userType"]:checked').value;
+        
+        console.log('로그인 시도:', userName, userType);
+        
+        if (userType === 'coordinator') {
+            // 기관 로그인 - 조회 화면으로 이동
+            document.getElementById('coordNameDisplay').textContent = userName;
+            
+            // 기관 업무 구분 (예시)
+            const institutionData = {
+                '학력센터': { org: '강원학력지원센터', work: '학력', role: 'staff' },
+                '복지센터': { org: '강원복지지원센터', work: '복지', role: 'staff' },
+                '상담센터': { org: '강원상담지원센터', work: '상담', role: 'staff' },
+                '보건센터': { org: '강원대병원', work: '보건', role: 'staff' },
+                '영양센터': { org: '강원영양지원센터', work: '영양', role: 'staff' },
+                '특수센터': { org: '강원특수교육지원센터', work: '특수', role: 'staff' },
+                '학력센터장': { org: '강원학력지원센터', work: '학력', role: 'director' },
+                '복지센터장': { org: '강원복지지원센터', work: '복지', role: 'director' }
+            };
+            
+            const data = institutionData[userName] || { org: '강원학력지원센터', work: '학력', role: 'staff' };
+            document.getElementById('coordTypeDisplay').textContent = `${data.org}, ${data.work}업무지원`;
+            
+            // currentUserInfo에 work 정보 저장
+            currentUserInfo.name = userName;
+            currentUserInfo.work = data.work;
+            currentUserInfo.school = data.org;
+            // 기관장이면 'coordinator_director', 담당자면 'coordinator'
+            currentUserInfo.role = data.role === 'director' ? 'coordinator_director' : 'coordinator';
+            
+            console.log('기관 로그인 성공:', currentUserInfo);
+            
+            // 조회 화면의 카드와 테이블 생성
+            updateViewScreen();
+            
+            showScreen('view');
+            return;
+        }
+    
+    // 등록된 사용자 정보에서 가져오거나 기본값 사용
+    // 실제 시스템에서는 서버에서 사용자 정보를 가져옴
+    
+    // 테스트를 위한 샘플 사용자 데이터
+    // 실제로는 이름과 비밀번호로 서버에서 조회
+    // ========== 샘플 사용자 데이터 (학교별 정리) ==========
+    const sampleUsers = {
+        // === 화천초등학교 (초등학교) ===
+        '홍담임': { work: '담임교사', grade: 3, classNum: 2, school: '화천초등학교', role: 'teacher' },
+        '김보건': { work: '보건', grade: null, classNum: null, school: '화천초등학교', role: 'teacher' },
+        '최교장': { work: '교장', grade: null, classNum: null, school: '화천초등학교', role: 'principal' },
+        
+        // === 평창중학교 (중학교) ===
+        '이담임': { work: '담임교사', grade: 3, classNum: 1, school: '평창중학교', role: 'teacher' },
+        '박상담': { work: '상담', grade: null, classNum: null, school: '평창중학교', role: 'teacher' },
+        
+        // === 춘천고등학교 (고등학교) ===
+        '정담임': { work: '담임교사', grade: 2, classNum: 1, school: '춘천고등학교', role: 'teacher' },
+        '강학력': { work: '학력', grade: null, classNum: null, school: '춘천고등학교', role: 'teacher' },
+        
+        // === 강원중학교 (중학교) ===
+        '한담임': { work: '담임교사', grade: 1, classNum: 1, school: '강원중학교', role: 'teacher' }
+    };
+    
+    const savedUserData = localStorage.getItem('registeredUser');
+    let userData = sampleUsers[userName] || { work: '담임교사', grade: 3, classNum: 2, school: '화천초등학교', role: 'teacher' };
+    
+    if (savedUserData) {
+        userData = JSON.parse(savedUserData);
+    }
+    
+    const userWork = userData.work;
+    const grade = userData.grade;
+    const classNum = userData.classNum;
+    const schoolName = userData.school || '화천초등학교';
+    const userRole = userData.role || 'teacher';
+    
+    // 사용자 정보 저장
+    currentUserInfo.name = userName;
+    currentUserInfo.work = userWork;
+    currentUserInfo.school = schoolName;
+    currentUserInfo.role = userRole;
+    
+    // 교장/교감인 경우 조회 화면으로 이동
+    if (userRole === 'principal') {
+        document.getElementById('coordNameDisplay').textContent = userName;
+        document.getElementById('coordTypeDisplay').textContent = `${simplifySchoolName(schoolName)}, ${userWork}`;
+        
+        // 조회 화면의 카드와 테이블 생성
+        updateViewScreen();
+        
+        showScreen('view');
+        return;
+    }
+    
+    // 1번 위치: 사용자 정보 표시
+    document.getElementById('userNameDisplay').textContent = userName;
+    document.getElementById('orgNameDisplay').textContent = simplifySchoolName(schoolName);
+    
+    let workDisplay = '';
+    if (userWork === '담임교사') {
+        // 담임교사: "3-2 담임교사" 형식
+        currentUserInfo.grade = grade;
+        currentUserInfo.classNum = classNum;
+        workDisplay = `${grade}-${classNum} 담임교사`;
+    } else if (userWork === '교장' || userWork === '교감') {
+        // 교장/교감
+        workDisplay = userWork;
+        currentUserInfo.grade = null;
+        currentUserInfo.classNum = null;
+    } else {
+        // 업무담당교사: "보건업무담당자" 등
+        const workNames = {
+            '학력': '학력업무담당자',
+            '보건': '보건업무담당자',
+            '상담': '상담업무담당자',
+            '복지': '복지업무담당자',
+            '특수': '특수업무담당자',
+            '영양': '영양업무담당자'
+        };
+        workDisplay = workNames[userWork] || `${userWork}업무담당자`;
+        currentUserInfo.grade = null;
+        currentUserInfo.classNum = null;
+    }
+    
+    document.getElementById('userWorkDisplay').textContent = workDisplay;
+    
+    // 2번 위치: 학년/반 필터 생성
+    updateGradeClassFilters();
+    
+    // 학생 목록 표시
+    updateStudentTable();
+    
+    // 네비게이션 버튼 제어
+    updateNavigationButtons();
+    
+    console.log('학교 로그인 성공:', currentUserInfo);
+    
+    showScreen('studentList');
+    } catch (error) {
+        console.error('로그인 에러:', error);
+        alert('로그인 중 오류가 발생했습니다. 콘솔을 확인하세요.\n' + error.message);
+    }
+}
+
+// 2번 위치: 학년/반 필터 업데이트
+function updateGradeClassFilters() {
+    const filtersDiv = document.getElementById('gradeClassFilters');
+    const uploadContainer = document.getElementById('uploadButtonContainer');
+    
+    // 학교 유형 판단
+    const schoolName = currentUserInfo.school || '화천초등학교';
+    let schoolType = '초등학교';
+    if (schoolName.includes('중학교') || schoolName.includes('중')) {
+        schoolType = '중학교';
+    } else if (schoolName.includes('고등학교') || schoolName.includes('고')) {
+        schoolType = '고등학교';
+    }
+    
+    // 학교 유형별 학년 범위 설정
+    let maxGrade = 3; // 기본값 (중/고등학교)
+    if (schoolType === '초등학교') {
+        maxGrade = 6;
+    }
+    
+    if (currentUserInfo.work === '담임교사') {
+        // 담임교사: 업로드 버튼 표시
+        if (uploadContainer) {
+            uploadContainer.style.display = 'block';
+        }
+        
+        // 담임교사: 해당 학년 반만 표시
+        filtersDiv.innerHTML = `
+            <select id="gradeFilter" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base">
+                <option value="${currentUserInfo.grade}">${currentUserInfo.grade}학년</option>
+            </select>
+            <select id="classFilter" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base">
+                <option value="${currentUserInfo.classNum}">${currentUserInfo.classNum}반</option>
+            </select>
+            <button onclick="searchStudents()" class="w-full sm:w-auto px-4 sm:px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium flex items-center justify-center space-x-2 shadow-sm transition-colors duration-200 text-sm sm:text-base">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <span>검색</span>
+            </button>
+        `;
+    } else {
+        // 업무담당교사: 업로드 버튼 숨기기
+        if (uploadContainer) {
+            uploadContainer.style.display = 'none';
+        }
+        
+        // 업무담당교사: 학교 유형에 맞는 전체 학년 반 표시
+        let gradeOptions = '<option value="all">전체 학년</option>';
+        for (let i = maxGrade; i >= 1; i--) {
+            gradeOptions += `<option value="${i}">${i}학년</option>`;
+        }
+        
+        filtersDiv.innerHTML = `
+            <select id="gradeFilter" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base">
+                ${gradeOptions}
+            </select>
+            <select id="classFilter" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base">
+                <option value="all">전체 반</option>
+                <option value="1">1반</option>
+                <option value="2">2반</option>
+                <option value="3">3반</option>
+            </select>
+            <button onclick="searchStudents()" class="w-full sm:w-auto px-4 sm:px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium flex items-center justify-center space-x-2 shadow-sm transition-colors duration-200 text-sm sm:text-base">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <span>검색</span>
+            </button>
+        `;
+    }
+}
+
+// 검색 버튼 클릭 시 학생 목록 검색
+function searchStudents() {
+    // 단순히 학생 테이블 업데이트만 실행
+    updateStudentTable();
+}
+
+// 학생명렬표 엑셀 파일 업로드 처리
+function handleExcelUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    // 파일 확장자 확인
+    const fileName = file.name;
+    const fileExtension = fileName.split('.').pop().toLowerCase();
+    
+    if (fileExtension !== 'xlsx' && fileExtension !== 'xls') {
+        alert('엑셀 파일(.xlsx, .xls)만 업로드 가능합니다.');
+        event.target.value = '';
+        return;
+    }
+    
+    // 파일 크기 확인 (10MB 제한)
+    if (file.size > 10 * 1024 * 1024) {
+        alert('파일 크기는 10MB 이하여야 합니다.');
+        event.target.value = '';
+        return;
+    }
+    
+    // 실제 구현에서는 파일을 서버로 전송하고 처리
+    // 여기서는 시뮬레이션으로 처리
+    const reader = new FileReader();
+    
+    reader.onload = function(e) {
+        // 업로드 성공 메시지
+        alert(`학생명렬표가 업로드되었습니다.\n파일명: ${fileName}\n\n실제 시스템에서는 엑셀 파일의 학생 정보가 자동으로 등록됩니다.`);
+        
+        // 샘플 데이터로 학생 목록 업데이트 (시뮬레이션)
+        // 실제로는 서버에서 엑셀 파일을 파싱하여 데이터베이스에 저장
+        console.log('엑셀 파일 업로드 완료:', fileName);
+        
+        // 학생 목록 새로고침
+        updateStudentTable();
+    };
+    
+    reader.onerror = function(error) {
+        alert('파일 읽기 중 오류가 발생했습니다.');
+        console.error('파일 읽기 오류:', error);
+    };
+    
+    // 파일 읽기 시작
+    reader.readAsArrayBuffer(file);
+    
+    // input 초기화 (같은 파일 재선택 가능하도록)
+    event.target.value = '';
+}
+
+// 학생명렬표 엑셀 양식 다운로드
+function downloadExcelTemplate() {
+    // 실제로는 서버에서 엑셀 템플릿 파일을 제공
+    // 여기서는 샘플 CSV 데이터를 다운로드하는 방식으로 시뮬레이션
+    
+    const csvContent = `학교명,학년,반,번호,이름,성별,생년월일,연락처,보호자명,보호자연락처,주소,특이사항
+화천초등학교,3,2,1,홍길동,남,2014-03-15,010-1234-5678,홍부모,010-9876-5432,강원도 화천군 화천읍,
+화천초등학교,3,2,2,김영희,여,2014-05-20,010-2345-6789,김부모,010-8765-4321,강원도 화천군 화천읍,
+화천초등학교,3,2,3,이철수,남,2014-07-10,010-3456-7890,이부모,010-7654-3210,강원도 화천군 화천읍,
+화천초등학교,3,2,4,박민지,여,2014-02-28,010-4567-8901,박부모,010-6543-2109,강원도 화천군 화천읍,
+화천초등학교,3,2,5,최준호,남,2014-09-05,010-5678-9012,최부모,010-5432-1098,강원도 화천군 화천읍,`;
+    
+    // BOM 추가 (한글 인코딩을 위해)
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+    
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', '학생명렬표_양식.csv');
+    link.style.visibility = 'hidden';
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    alert('학생명렬표 양식이 다운로드되었습니다.\n엑셀에서 열어 작성 후 업로드해주세요.');
+}
+
+// 학생 목록 테이블 업데이트
+function updateStudentTable() {
+    const tbody = document.getElementById('studentTableBody');
+    const gradeFilter = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'all';
+    const classFilter = document.getElementById('classFilter') ? document.getElementById('classFilter').value : 'all';
+    
+    // 필터링
+    let filteredStudents = studentsData.filter(student => {
+        const gradeMatch = gradeFilter === 'all' || student.grade == gradeFilter;
+        const classMatch = classFilter === 'all' || student.class == classFilter;
+        // 학교명 필터: 현재 사용자의 학교와 동일한 학생만 표시
+        const schoolMatch = student.school === currentUserInfo.school;
+        return gradeMatch && classMatch && schoolMatch;
+    });
+    
+    // 테이블 생성
+    tbody.innerHTML = '';
+    filteredStudents.forEach(student => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50';
+        
+        // 작성 버튼 생성 (담임교사/업무담당자 구분)
+        let writeButton = '';
+        
+        // 완료(전송) 상태인 경우 "전송완료" 버튼 표시 (클릭 불가)
+        if (student.status === 'completed') {
+            writeButton = `<span class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg inline-block">전송완료</span>`;
+        } else if (currentUserInfo.work === '담임교사') {
+            // 담임교사 로그인
+            if (student.teacherWritten) {
+                writeButton = `<button onclick="selectStudent('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-pink-200 text-gray-800 text-sm rounded-lg hover:bg-pink-300">수정하기</button>`;
+            } else {
+                writeButton = `<button onclick="selectStudent('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700">작성하기</button>`;
+            }
+        } else {
+            // 업무담당자 로그인
+            if (student.coordinatorWritten) {
+                writeButton = `<button onclick="selectStudent('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-pink-200 text-gray-800 text-sm rounded-lg hover:bg-pink-300">수정하기</button>`;
+            } else {
+                writeButton = `<button onclick="selectStudent('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700">작성하기</button>`;
+            }
+        }
+        
+        // 3번 위치: 진행상황 버튼 생성
+        // 전송완료 상태일 때만 진행상황 표시
+        let statusButton = '';
+        
+        if (student.status === 'completed') {
+            // 전송완료 상태일 때만 진행상황 표시
+            if (student.supportStatus === 'waiting') {
+                // 접수대기
+                statusButton = `<span class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg inline-block">접수대기</span>`;
+            } else if (student.supportStatus === 'inProgress') {
+                // 진행중
+                statusButton = `<span class="px-4 py-2 bg-yellow-100 text-yellow-800 text-sm rounded-lg inline-block">진행중</span>`;
+            } else if (student.supportStatus === 'done') {
+                // 지원완료 - 클릭하면 지원내용 보기
+                statusButton = `<button onclick="viewSupport('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">지원완료</button>`;
+            } else {
+                // 기본값: 접수대기
+                statusButton = `<span class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg inline-block">접수대기</span>`;
+            }
+        } else {
+            // 작성하기/수정하기 상태: 진행상황 비워둠
+            statusButton = '';
+        }
+        
+        row.innerHTML = `
+            <td class="px-6 py-4 text-sm text-gray-500">${simplifySchoolName(student.school)}</td>
+            <td class="px-6 py-4 text-sm text-gray-500">${student.grade}</td>
+            <td class="px-6 py-4 text-sm text-gray-500">${student.class}</td>
+            <td class="px-6 py-4 text-sm text-gray-900">${student.number}</td>
+            <td class="px-6 py-4 text-sm font-medium text-gray-900">${student.name}</td>
+            <td class="px-6 py-4">
+                ${writeButton}
+            </td>
+            <td class="px-6 py-4">
+                ${statusButton}
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function selectStudent(name, grade, classNum, number) {
+    currentStudent = { name, grade, class: classNum, number };
+    document.getElementById('studentName1').textContent = name;
+    document.getElementById('studentInfo1').textContent = `${grade}학년 ${classNum}반 ${number}번`;
+    document.getElementById('studentName2').textContent = name;
+    document.getElementById('studentInfo2').textContent = `${grade}학년 ${classNum}반 ${number}번`;
+    showScreen('input1');
+}
+
+function switchTab(tab) {
+    if (tab === 'teacher') {
+        document.getElementById('teacherTab').className = 'flex-1 px-6 py-4 font-semibold bg-indigo-600 text-white';
+        document.getElementById('coordinatorTab').className = 'flex-1 px-6 py-4 font-semibold bg-gray-50 text-gray-600 hover:bg-gray-100';
+        document.getElementById('teacherContent').style.display = 'block';
+        document.getElementById('coordinatorContent').style.display = 'none';
+    } else {
+        document.getElementById('teacherTab').className = 'flex-1 px-6 py-4 font-semibold bg-gray-50 text-gray-600 hover:bg-gray-100';
+        document.getElementById('coordinatorTab').className = 'flex-1 px-6 py-4 font-semibold bg-purple-600 text-white';
+        document.getElementById('teacherContent').style.display = 'none';
+        document.getElementById('coordinatorContent').style.display = 'block';
+    }
+}
+
+// input2 화면의 권한 제어 함수
+function updateInput2Permissions() {
+    const teacherTab = document.getElementById('teacherTab');
+    const coordinatorTab = document.getElementById('coordinatorTab');
+    const teacherContent = document.getElementById('teacherContent');
+    const coordinatorContent = document.getElementById('coordinatorContent');
+    
+    if (currentUserInfo.work === '담임교사') {
+        // 담임교사 로그인: 담임교사 작성만 활성화
+        teacherTab.className = 'flex-1 px-6 py-4 font-semibold bg-indigo-600 text-white';
+        coordinatorTab.className = 'flex-1 px-6 py-4 font-semibold bg-gray-300 text-gray-500 cursor-not-allowed';
+        coordinatorTab.style.pointerEvents = 'none';
+        
+        teacherContent.style.display = 'block';
+        coordinatorContent.style.display = 'none';
+        
+        // 담임교사는 모든 영역 활성화
+        teacherContent.querySelectorAll('[data-category]').forEach(section => {
+            section.style.opacity = '1';
+            section.style.pointerEvents = 'auto';
+            section.querySelectorAll('input').forEach(input => {
+                input.disabled = false;
+            });
+        });
+        
+    } else {
+        // 업무담당자 로그인: 업무담당자 작성만 활성화
+        teacherTab.className = 'flex-1 px-6 py-4 font-semibold bg-gray-300 text-gray-500 cursor-not-allowed';
+        teacherTab.style.pointerEvents = 'none';
+        coordinatorTab.className = 'flex-1 px-6 py-4 font-semibold bg-purple-600 text-white';
+        
+        teacherContent.style.display = 'none';
+        coordinatorContent.style.display = 'block';
+        
+        // 업무담당자의 담당 영역만 활성화, 나머지는 비활성화
+        const userWork = currentUserInfo.work;
+        
+        coordinatorContent.querySelectorAll('[data-category]').forEach(section => {
+            const category = section.getAttribute('data-category');
+            
+            if (category === userWork) {
+                // 담당 영역: 활성화
+                section.style.opacity = '1';
+                section.style.pointerEvents = 'auto';
+                section.querySelectorAll('input').forEach(input => {
+                    input.disabled = false;
+                });
+            } else {
+                // 다른 영역: 비활성화 (회색 처리)
+                section.style.opacity = '0.4';
+                section.style.pointerEvents = 'none';
+                section.querySelectorAll('input').forEach(input => {
+                    input.disabled = true;
+                });
+            }
+        });
+    }
+}
+
+// input1 화면의 권한 제어 함수
+function updateInput1Permissions() {
+    const teacherContentInput1 = document.getElementById('teacherContentInput1');
+    const coordinatorContentInput1 = document.getElementById('coordinatorContentInput1');
+    
+    if (currentUserInfo.work === '담임교사') {
+        // 담임교사 로그인: 담임교사 작성만 활성화
+        teacherContentInput1.style.opacity = '1';
+        teacherContentInput1.style.pointerEvents = 'auto';
+        
+        // 담임교사는 모든 영역 활성화
+        teacherContentInput1.querySelectorAll('[data-category]').forEach(section => {
+            section.style.opacity = '1';
+            section.style.pointerEvents = 'auto';
+            section.querySelectorAll('input').forEach(input => {
+                input.disabled = false;
+            });
+        });
+        
+        // 업무담당자 작성 영역 비활성화
+        coordinatorContentInput1.style.opacity = '0.4';
+        coordinatorContentInput1.style.pointerEvents = 'none';
+        coordinatorContentInput1.querySelectorAll('input').forEach(input => {
+            input.disabled = true;
+        });
+        
+    } else {
+        // 업무담당자 로그인: 업무담당자 작성만 활성화
+        // 담임교사 작성 영역 비활성화
+        teacherContentInput1.style.opacity = '0.4';
+        teacherContentInput1.style.pointerEvents = 'none';
+        teacherContentInput1.querySelectorAll('input').forEach(input => {
+            input.disabled = true;
+        });
+        
+        // 업무담당자 작성 영역 활성화
+        coordinatorContentInput1.style.opacity = '1';
+        coordinatorContentInput1.style.pointerEvents = 'auto';
+        
+        // 업무담당자의 담당 영역만 활성화, 나머지는 비활성화
+        const userWork = currentUserInfo.work;
+        
+        coordinatorContentInput1.querySelectorAll('[data-category]').forEach(section => {
+            const category = section.getAttribute('data-category');
+            
+            if (category === userWork) {
+                // 담당 영역: 활성화
+                section.style.opacity = '1';
+                section.style.pointerEvents = 'auto';
+                section.querySelectorAll('input').forEach(input => {
+                    input.disabled = false;
+                });
+            } else {
+                // 다른 영역: 비활성화 (회색 처리)
+                section.style.opacity = '0.4';
+                section.style.pointerEvents = 'none';
+                section.querySelectorAll('input').forEach(input => {
+                    input.disabled = true;
+                });
+            }
+        });
+    }
+}
+
+
+
+function viewSupport(name, grade, classNum, number) {
+    // 지원 내용 모달에 학생 정보 표시
+    document.getElementById('supportStudentName').textContent = name;
+    document.getElementById('supportStudentInfo').textContent = `${grade}학년 ${classNum}반 ${number}번`;
+    document.getElementById('supportModal').style.display = 'flex';
+}
+
+function closeSupportModal() {
+    document.getElementById('supportModal').style.display = 'none';
+}
+
+function handleSave() {
+    // 저장 모달 표시
+    const modal = document.getElementById('successModal');
+    const modalTitle = modal.querySelector('h3');
+    const modalText = modal.querySelector('p');
+    
+    modalTitle.textContent = '저장 완료';
+    modalText.innerHTML = '작성 내용이 저장되었습니다.';
+    
+    modal.style.display = 'flex';
+    
+    setTimeout(() => {
+        modal.style.display = 'none';
+        
+        // 저장 후 학생의 작성 상태 업데이트
+        const student = studentsData.find(s => 
+            s.name === currentStudent.name && 
+            s.grade === currentStudent.grade && 
+            s.class === currentStudent.class
+        );
+        
+        if (student) {
+            // 담임교사가 작성하면 teacherWritten을 true로
+            if (currentUserInfo.work === '담임교사') {
+                student.teacherWritten = true;
+            } else {
+                // 업무담당자가 작성하면 coordinatorWritten을 true로
+                student.coordinatorWritten = true;
+            }
+        }
+        
+        updateStudentTable();
+        showScreen('studentList');
+        // 체크박스 초기화
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    }, 2000);
+}
+
+function handleSend() {
+    // 전송 모달 표시
+    const modal = document.getElementById('successModal');
+    const modalTitle = modal.querySelector('h3');
+    const modalText = modal.querySelector('p');
+    
+    modalTitle.textContent = '전송 완료';
+    modalText.innerHTML = '학력, 복지, 상담, 보건, 영양, 특수<br>관련 기관에 전송되었습니다.';
+    
+    modal.style.display = 'flex';
+    
+    setTimeout(() => {
+        modal.style.display = 'none';
+        
+        // 전송 후 학생의 작성 상태 및 진행 상태 업데이트
+        const student = studentsData.find(s => 
+            s.name === currentStudent.name && 
+            s.grade === currentStudent.grade && 
+            s.class === currentStudent.class
+        );
+        
+        if (student) {
+            // 담임교사가 작성하면 teacherWritten을 true로
+            if (currentUserInfo.work === '담임교사') {
+                student.teacherWritten = true;
+            } else {
+                // 업무담당자가 작성하면 coordinatorWritten을 true로
+                student.coordinatorWritten = true;
+            }
+            
+            // 상태가 '접수대기'이면 '진행중'으로 변경
+            if (student.status === 'waiting') {
+                student.status = 'inProgress';
+            }
+        }
+        
+        updateStudentTable();
+        showScreen('studentList');
+        // 체크박스 초기화
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    }, 2000);
+}
+
+// 조회 화면 진행상황 관리
+const studentStatus = ['접수대기', '접수대기', '접수대기', '접수대기', '접수대기', '접수대기'];
+let currentSupportStudentId = null;
+
+function changeStatus(studentId) {
+    // 교장/교감/기관장만 진행상황 변경 불가 (기관 담당자는 가능)
+    if (currentUserInfo.role === 'principal' || currentUserInfo.role === 'coordinator_director') {
+        return; // 아무 동작도 하지 않음
+    }
+    
+    const btn = document.getElementById(`statusBtn-${studentId}`);
+    const currentStatus = studentStatus[studentId];
+    
+    if (currentStatus === '접수대기') {
+        // 접수대기 → 접수
+        studentStatus[studentId] = '접수';
+        btn.textContent = '접수';
+        btn.className = 'px-4 py-2 bg-blue-200 text-blue-800 text-sm rounded-lg hover:bg-blue-300';
+    } else if (currentStatus === '접수') {
+        // 접수 → 진행중
+        studentStatus[studentId] = '진행중';
+        btn.textContent = '진행중';
+        btn.className = 'px-4 py-2 bg-yellow-200 text-yellow-800 text-sm rounded-lg hover:bg-yellow-300';
+        
+        // 학생목록의 supportStatus도 '진행중'으로 업데이트
+        updateStudentSupportStatus(studentId, 'inProgress');
+    } else if (currentStatus === '진행중') {
+        // 진행중 → 지원 내용 입력 모달 열기
+        currentSupportStudentId = studentId;
+        openSupportInputModal();
+    }
+}
+
+function updateStudentSupportStatus(studentId, supportStatus) {
+    // 학생목록의 supportStatus를 업데이트
+    const studentNames = ['홍길동', '김철수', '이영희', '박지훈', '최민수', '정수진'];
+    const studentName = studentNames[studentId];
+    
+    const student = studentsData.find(s => s.name === studentName);
+    if (student) {
+        student.supportStatus = supportStatus;
+    }
+}
+
+function openSupportInputModal() {
+    // 담당자 정보 자동 입력 (기관 로그인 시)
+    const coordName = document.getElementById('coordNameDisplay').textContent;
+    const coordType = document.getElementById('coordTypeDisplay').textContent;
+    document.getElementById('supportCoordinator').value = `${coordName} (${coordType})`;
+    
+    // 오늘 날짜 기본값 설정
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('supportDate').value = today;
+    
+    // 모달 표시
+    document.getElementById('supportInputModal').style.display = 'flex';
+}
+
+function closeSupportInputModal() {
+    document.getElementById('supportInputModal').style.display = 'none';
+    // 입력 필드 초기화
+    document.getElementById('supportDate').value = '';
+    document.getElementById('supportContent').value = '';
+}
+
+function saveSupportContent() {
+    const date = document.getElementById('supportDate').value;
+    const coordinator = document.getElementById('supportCoordinator').value;
+    const content = document.getElementById('supportContent').value;
+    
+    if (!date || !content) {
+        alert('지원 날짜와 지원 내용을 모두 입력해주세요.');
+        return;
+    }
+    
+    // 저장 성공 메시지
+    alert('지원 내용이 저장되었습니다.');
+    
+    // 진행상황을 '지원완료'로 변경
+    if (currentSupportStudentId !== null) {
+        const btn = document.getElementById(`statusBtn-${currentSupportStudentId}`);
+        studentStatus[currentSupportStudentId] = '지원완료';
+        btn.textContent = '지원완료';
+        btn.className = 'px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700';
+        
+        // 학생목록의 supportStatus를 '지원완료'로 업데이트
+        updateStudentSupportStatus(currentSupportStudentId, 'done');
+    }
+    
+    // 모달 닫기
+    closeSupportInputModal();
+}
+
+// 조회 화면 업데이트 (카드 및 테이블 필터링)
+function updateViewScreen() {
+    const userWork = currentUserInfo.work;
+    const userRole = currentUserInfo.role;
+    const userSchool = currentUserInfo.school;
+    
+    // 교장/교감/기관장 여부 확인
+    const isPrincipal = userRole === 'principal';
+    const isDirector = userRole === 'coordinator_director';
+    const isCoordinator = userRole === 'coordinator';
+    
+    // 카테고리 정의
+    const categories = [
+        { name: '학력', key: '학력', count: 1, activeColor: 'from-blue-100 to-blue-200', textColor: 'text-blue-800', subtextColor: 'text-blue-700' },
+        { name: '복지', key: '복지', count: 1, activeColor: 'from-green-100 to-green-200', textColor: 'text-green-800', subtextColor: 'text-green-700' },
+        { name: '상담', key: '상담', count: 1, activeColor: 'from-purple-100 to-purple-200', textColor: 'text-purple-800', subtextColor: 'text-purple-700' },
+        { name: '보건', key: '보건', count: 1, activeColor: 'from-red-100 to-red-200', textColor: 'text-red-800', subtextColor: 'text-red-700' },
+        { name: '영양', key: '영양', count: 1, activeColor: 'from-orange-100 to-orange-200', textColor: 'text-orange-800', subtextColor: 'text-orange-700' },
+        { name: '특수', key: '특수', count: 1, activeColor: 'from-indigo-100 to-indigo-200', textColor: 'text-indigo-800', subtextColor: 'text-indigo-700' }
+    ];
+    
+    // 실제 studentsData에서 전송완료된 학생만 가져오기
+    let completedStudents = studentsData.filter(student => 
+        student.status === 'completed' && student.categories && student.categories.length > 0
+    );
+    
+    // 교장/교감인 경우 해당 학교 학생만 필터링
+    if (isPrincipal) {
+        completedStudents = completedStudents.filter(student => student.school === userSchool);
+    }
+    
+    // 각 카테고리별로 학생을 여러 개의 행으로 변환 (한 학생이 여러 카테고리를 가질 수 있음)
+    const receivedStudents = [];
+    completedStudents.forEach(student => {
+        student.categories.forEach(category => {
+            receivedStudents.push({
+                school: student.school,
+                name: student.name,
+                grade: `${student.grade}-${student.class}`,
+                category: category,
+                items: `${category} 지원 필요`,
+                writer: '담임교사',
+                date: '2025.11.05',
+                originalStudent: student
+            });
+        });
+    });
+    
+    // 카드 생성
+    const cardsContainer = document.getElementById('categoryCards');
+    cardsContainer.innerHTML = '';
+    
+    categories.forEach(category => {
+        // 교장/교감: 모든 카테고리 활성화, 기관장: 해당 카테고리만 활성화, 담당자: 해당 카테고리만 활성화
+        const isActive = isPrincipal || (isDirector && category.key === userWork) || (isCoordinator && category.key === userWork);
+        
+        // 해당 카테고리에 속한 학생 수 계산
+        const count = receivedStudents.filter(s => s.category === category.key).length;
+        
+        let cardClass, textClass, subtextClass;
+        if (isActive && count > 0) {
+            cardClass = `bg-gradient-to-br ${category.activeColor}`;
+            textClass = category.textColor;
+            subtextClass = category.subtextColor;
+        } else if (isPrincipal && count === 0) {
+            // 교장이고 학생이 없는 경우 밝은 회색
+            cardClass = 'bg-gradient-to-br from-gray-50 to-gray-100';
+            textClass = 'text-gray-600';
+            subtextClass = 'text-gray-500';
+        } else {
+            cardClass = 'bg-gradient-to-br from-gray-100 to-gray-200';
+            textClass = 'text-gray-400';
+            subtextClass = 'text-gray-400';
+        }
+        
+        const card = document.createElement('div');
+        card.className = `${cardClass} rounded-xl shadow-lg p-3 sm:p-5 ${textClass}`;
+        card.innerHTML = `
+            <div class="text-xl sm:text-2xl font-bold mb-1">${count}명</div>
+            <div class="text-xs sm:text-sm ${subtextClass}">${category.name} 지원 필요</div>
+        `;
+        cardsContainer.appendChild(card);
+    });
+    
+    // 테이블 업데이트
+    updateViewTable(receivedStudents, userWork, userRole);
+}
+
+// 조회 화면 테이블 업데이트
+function updateViewTable(students, userWork, userRole) {
+    const tbody = document.getElementById('viewTableBody');
+    tbody.innerHTML = '';
+    
+    // 교장/교감은 모든 학생 표시, 일반 담당자는 해당 카테고리만 표시
+    const isPrincipal = userRole === 'principal';
+    const filteredStudents = isPrincipal ? students : students.filter(s => s.category === userWork);
+    
+    // 카테고리별 색상 매핑
+    const categoryColors = {
+        '학력': 'bg-blue-100 text-blue-800',
+        '복지': 'bg-green-100 text-green-800',
+        '상담': 'bg-purple-100 text-purple-800',
+        '보건': 'bg-red-100 text-red-800',
+        '영양': 'bg-orange-100 text-orange-800',
+        '특수': 'bg-indigo-100 text-indigo-800'
+    };
+    
+    filteredStudents.forEach((student, index) => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-indigo-50 cursor-pointer transition';
+        row.setAttribute('data-student-id', index);
+        
+        const colorClass = categoryColors[student.category] || 'bg-gray-100 text-gray-800';
+        
+        // 교장/교감/기관장만 버튼을 비활성화 스타일로 표시 (기관 담당자는 활성화)
+        const isReadOnly = currentUserInfo.role === 'principal' || currentUserInfo.role === 'coordinator_director';
+        const buttonClass = isReadOnly 
+            ? 'px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 text-gray-400 text-xs sm:text-sm rounded-lg cursor-not-allowed'
+            : 'px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-200 text-gray-700 text-xs sm:text-sm rounded-lg hover:bg-gray-300';
+        
+        row.innerHTML = `
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${simplifySchoolName(student.school || '화천초')}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.grade}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4"><div class="font-medium text-sm sm:text-base text-gray-900">${student.name}</div></td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4">
+                <span class="px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${colorClass}">${student.category}</span>
+            </td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-900">${student.items}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.writer}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.date}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4">
+                <button onclick="changeStatus(${index})" class="${buttonClass}" id="statusBtn-${index}">접수대기</button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// ============== 사용자 등록 관련 함수들 ==============
+
+// 학교 데이터
+const schoolData = [
+    { name: '화천초등학교', type: '초등학교', office: '화천' },
+    { name: '화천중학교', type: '중학교', office: '화천' },
+    { name: '화천고등학교', type: '고등학교', office: '화천' },
+    { name: '춘천초등학교', type: '초등학교', office: '춘천' },
+    { name: '춘천중학교', type: '중학교', office: '춘천' },
+    { name: '춘천고등학교', type: '고등학교', office: '춘천' },
+    { name: '원주초등학교', type: '초등학교', office: '원주' },
+    { name: '원주중학교', type: '중학교', office: '원주' },
+    { name: '원주고등학교', type: '고등학교', office: '원주' },
+    { name: '강릉초등학교', type: '초등학교', office: '강릉' },
+    { name: '강릉중학교', type: '중학교', office: '강릉' },
+    { name: '강릉고등학교', type: '고등학교', office: '강릉' }
+];
+
+function updateRegistrationFields() {
+    const userType = document.querySelector('input[name="regUserType"]:checked').value;
+    const schoolFields = document.getElementById('schoolFields');
+    const institutionFields = document.getElementById('institutionFields');
+    const principalOption = document.getElementById('workOptionPrincipal');
+    const directorOption = document.getElementById('workOptionDirector');
+    const teacherOption = document.getElementById('workOptionTeacher');
+    const adminOption = document.getElementById('workOptionAdmin');
+    const institutionAdminOption = document.getElementById('workOptionInstitutionAdmin');
+    
+    if (userType === 'school') {
+        schoolFields.style.display = 'block';
+        institutionFields.style.display = 'none';
+        // 학교는 교장/교감, 담임교사, 학교 시스템 관리자 옵션 표시
+        if (principalOption) principalOption.style.display = 'block';
+        if (teacherOption) teacherOption.style.display = 'block';
+        if (adminOption) adminOption.style.display = 'block';
+        if (directorOption) directorOption.style.display = 'none';
+        if (institutionAdminOption) institutionAdminOption.style.display = 'none';
+        // 학교명 필드 초기화
+        document.getElementById('regOrgName').value = '';
+        document.getElementById('schoolType').value = '';
+        document.getElementById('eduOffice').value = '';
+    } else {
+        schoolFields.style.display = 'none';
+        institutionFields.style.display = 'grid';
+        // 기관은 기관장, 기관 시스템 관리자 옵션 표시
+        if (principalOption) principalOption.style.display = 'none';
+        if (teacherOption) teacherOption.style.display = 'none';
+        if (adminOption) adminOption.style.display = 'none';
+        if (directorOption) directorOption.style.display = 'block';
+        if (institutionAdminOption) institutionAdminOption.style.display = 'block';
+        // 기관명 필드 초기화
+        document.getElementById('regOrgNameInstitution').value = '';
+        document.querySelectorAll('input[name="institutionType"]').forEach(cb => cb.checked = false);
+    }
+    
+    // 담당 업무 선택 초기화
+    document.getElementById('selectedWorkText').textContent = '담당 업무를 선택하세요';
+    document.getElementById('selectedWorkText').classList.add('text-gray-400');
+    document.getElementById('selectedWork').value = '';
+    document.querySelectorAll('input[name="workCategory"]').forEach(cb => cb.checked = false);
+}
+
+function openSchoolSearchModal() {
+    // 검색 모달을 빈 상태로 열기
+    document.getElementById('searchSchoolType').value = '';
+    document.getElementById('searchEduOffice').value = '';
+    document.getElementById('searchSchoolName').value = '';
+    
+    document.getElementById('schoolSearchModal').style.display = 'flex';
+    
+    // 초기 상태 표시 (학교명 입력 필요)
+    filterSchools();
+}
+
+function closeSchoolSearchModal() {
+    document.getElementById('schoolSearchModal').style.display = 'none';
+    document.getElementById('searchSchoolName').value = '';
+    document.getElementById('searchSchoolType').value = '';
+    document.getElementById('searchEduOffice').value = '';
+}
+
+function handleSearchKeyPress(event) {
+    // 엔터 키 감지 (keyCode 13 또는 key === 'Enter')
+    if (event.key === 'Enter' || event.keyCode === 13) {
+        event.preventDefault(); // 폼 제출 방지
+        filterSchools();
+    }
+}
+
+function filterSchools() {
+    const searchType = document.getElementById('searchSchoolType').value;
+    const searchOffice = document.getElementById('searchEduOffice').value;
+    const searchName = document.getElementById('searchSchoolName').value.toLowerCase().trim();
+    
+    const schoolList = document.getElementById('schoolList');
+    
+    // 학교명을 반드시 입력해야 검색 결과 표시
+    if (!searchName) {
+        schoolList.innerHTML = `
+            <div class="p-8 text-center text-gray-500">
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <p class="font-medium">학교명을 입력해주세요</p>
+                <p class="text-sm mt-1">학교 이름을 입력하여 검색하세요</p>
+                <p class="text-xs text-gray-400 mt-2">학교 유형과 지역교육청은 선택 사항입니다</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let filteredSchools = schoolData.filter(school => {
+        const matchType = !searchType || school.type === searchType;
+        const matchOffice = !searchOffice || school.office === searchOffice;
+        const matchName = school.name.toLowerCase().includes(searchName);
+        return matchType && matchOffice && matchName;
+    });
+    
+    if (filteredSchools.length === 0) {
+        schoolList.innerHTML = `
+            <div class="p-8 text-center text-gray-500">
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 12h.01M12 12h.01M12 12h.01M12 12h.01"></path>
+                </svg>
+                <p class="font-medium">검색 결과가 없습니다</p>
+                <p class="text-sm mt-1">다른 조건으로 검색해보세요</p>
+            </div>
+        `;
+        return;
+    }
+    
+    schoolList.innerHTML = filteredSchools.map(school => `
+        <div class="p-4 hover:bg-indigo-50 cursor-pointer transition" onclick="selectSchool('${school.name}', '${school.type}', '${school.office}')">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="font-semibold text-gray-900">${school.name}</div>
+                    <div class="text-sm text-gray-500">${school.type} · ${school.office}교육지원청</div>
+                </div>
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </div>
+        </div>
+    `).join('');
+}
+
+function selectSchool(name, type, office) {
+    // 등록 폼에 선택된 학교 정보 입력
+    document.getElementById('regOrgName').value = name;
+    document.getElementById('schoolType').value = type;
+    
+    // office 값을 한글 이름으로 변환하여 표시
+    const eduOfficeNames = {
+        '춘천': '춘천교육지원청',
+        '원주': '원주교육지원청',
+        '강릉': '강릉교육지원청',
+        '동해': '동해교육지원청',
+        '태백': '태백교육지원청',
+        '속초양양': '속초양양교육지원청',
+        '삼척': '삼척교육지원청',
+        '홍천': '홍천교육지원청',
+        '횡성': '횡성교육지원청',
+        '영월': '영월교육지원청',
+        '평창': '평창교육지원청',
+        '정선': '정선교육지원청',
+        '철원': '철원교육지원청',
+        '화천': '화천교육지원청',
+        '양구': '양구교육지원청',
+        '인제': '인제교육지원청',
+        '고성': '고성교육지원청'
+    };
+    
+    document.getElementById('eduOffice').value = eduOfficeNames[office] || office;
+    
+    closeSchoolSearchModal();
+}
+
+function openWorkModal() {
+    const userType = document.querySelector('input[name="regUserType"]:checked').value;
+    const principalOption = document.getElementById('workOptionPrincipal');
+    const directorOption = document.getElementById('workOptionDirector');
+    const teacherOption = document.getElementById('workOptionTeacher');
+    const adminOption = document.getElementById('workOptionAdmin');
+    const institutionAdminOption = document.getElementById('workOptionInstitutionAdmin');
+    
+    // 사용자 구분에 따라 옵션 표시/숨김
+    if (userType === 'school') {
+        // 학교: 교장/교감, 담임교사, 학교 시스템 관리자 표시
+        if (principalOption) principalOption.style.display = 'block';
+        if (teacherOption) teacherOption.style.display = 'block';
+        if (adminOption) adminOption.style.display = 'block';
+        if (directorOption) directorOption.style.display = 'none';
+        if (institutionAdminOption) institutionAdminOption.style.display = 'none';
+    } else {
+        // 기관: 기관장, 기관 시스템 관리자 표시
+        if (principalOption) principalOption.style.display = 'none';
+        if (teacherOption) teacherOption.style.display = 'none';
+        if (adminOption) adminOption.style.display = 'none';
+        if (directorOption) directorOption.style.display = 'block';
+        if (institutionAdminOption) institutionAdminOption.style.display = 'block';
+    }
+    
+    document.getElementById('workModal').style.display = 'flex';
+}
+
+function closeWorkModal() {
+    document.getElementById('workModal').style.display = 'none';
+}
+
+function confirmWorkSelection() {
+    const selectedWorks = [];
+    document.querySelectorAll('input[name="workCategory"]:checked').forEach(checkbox => {
+        selectedWorks.push(checkbox.value);
+    });
+    
+    if (selectedWorks.length === 0) {
+        alert('최소 1개 이상의 업무를 선택해주세요.');
+        return;
+    }
+    
+    // 선택된 업무 표시
+    const selectedWorkText = document.getElementById('selectedWorkText');
+    const selectedWorkInput = document.getElementById('selectedWork');
+    
+    selectedWorkText.textContent = selectedWorks.join(', ');
+    selectedWorkText.classList.remove('text-gray-400');
+    selectedWorkText.classList.add('text-gray-900');
+    selectedWorkInput.value = selectedWorks.join(',');
+    
+    closeWorkModal();
+}
+
+function handleRegistration() {
+    // 간단한 유효성 검사 (프로토타입용)
+    const userType = document.querySelector('input[name="regUserType"]:checked').value;
+    const name = document.getElementById('regName').value;
+    const work = document.getElementById('selectedWork').value;
+    const password = document.getElementById('regPassword').value;
+    const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+    
+    // 학교/기관명 가져오기
+    let orgName;
+    if (userType === 'school') {
+        orgName = document.getElementById('regOrgName').value;
+        const schoolType = document.getElementById('schoolType').value;
+        const eduOffice = document.getElementById('eduOffice').value;
+        
+        if (!orgName || !schoolType || !eduOffice) {
+            alert('학교 찾기 버튼을 클릭하여 학교를 선택해주세요.');
+            return;
+        }
+    } else {
+        orgName = document.getElementById('regOrgNameInstitution').value;
+        
+        // 기관 유형 선택 확인
+        const selectedInstitutionType = document.getElementById('selectedInstitutionType').value;
+        if (!selectedInstitutionType) {
+            alert('기관 유형을 최소 1개 이상 선택해주세요.');
+            return;
+        }
+        
+        // 지원 가능 지역 선택 확인
+        const selectedRegion = document.getElementById('selectedRegion').value;
+        if (!selectedRegion) {
+            alert('지원 가능 지역을 최소 1개 이상 선택해주세요.');
+            return;
+        }
+    }
+    
+    if (!orgName || !name || !work) {
+        alert('필수 항목을 입력해주세요.');
+        return;
+    }
+    
+    if (password !== passwordConfirm) {
+        alert('비밀번호가 일치하지 않습니다.');
+        return;
+    }
+    
+    // 사용자 데이터 저장 (프로토타입용 - localStorage 사용)
+    const userData = {
+        userType: userType,
+        orgName: orgName,
+        name: name,
+        work: work
+    };
+    localStorage.setItem('registeredUser', JSON.stringify(userData));
+    
+    // 등록 성공 모달 표시
+    document.getElementById('registrationModal').style.display = 'flex';
+}
+
+function closeRegistrationModal() {
+    document.getElementById('registrationModal').style.display = 'none';
+    showScreen('login');
+    resetRegistrationForm();
+}
+
+function cancelRegistration() {
+    resetRegistrationForm();
+    showScreen('login');
+}
+
+// 기관 유형 모달 열기
+function openInstitutionTypeModal() {
+    document.getElementById('institutionTypeModal').style.display = 'flex';
+    
+    // 현재 선택된 항목이 있으면 모달에 표시
+    const currentSelection = document.getElementById('selectedInstitutionType').value;
+    if (currentSelection) {
+        const selectedTypes = currentSelection.split(',');
+        document.querySelectorAll('input[name="institutionTypeModal"]').forEach(checkbox => {
+            checkbox.checked = selectedTypes.includes(checkbox.value);
+        });
+    }
+}
+
+// 기관 유형 모달 닫기
+function closeInstitutionTypeModal() {
+    document.getElementById('institutionTypeModal').style.display = 'none';
+}
+
+// 기관 유형 선택 확인
+function confirmInstitutionTypeSelection() {
+    const selectedTypes = [];
+    document.querySelectorAll('input[name="institutionTypeModal"]:checked').forEach(checkbox => {
+        selectedTypes.push(checkbox.value);
+    });
+    
+    if (selectedTypes.length === 0) {
+        alert('기관 유형을 최소 1개 이상 선택해주세요.');
+        return;
+    }
+    
+    // 선택된 유형 표시
+    const selectedTypeText = document.getElementById('selectedInstitutionTypeText');
+    const selectedTypeInput = document.getElementById('selectedInstitutionType');
+    
+    selectedTypeText.textContent = selectedTypes.join(', ');
+    selectedTypeText.classList.remove('text-gray-400');
+    selectedTypeText.classList.add('text-gray-900');
+    selectedTypeInput.value = selectedTypes.join(',');
+    
+    closeInstitutionTypeModal();
+}
+
+// 지원 가능 지역 모달 열기
+function openRegionModal() {
+    document.getElementById('regionModal').style.display = 'flex';
+    
+    // 현재 선택된 항목이 있으면 모달에 표시
+    const currentSelection = document.getElementById('selectedRegion').value;
+    if (currentSelection) {
+        const selectedRegions = currentSelection.split(',');
+        
+        // 전체가 포함되어 있는지 확인
+        if (selectedRegions.includes('전체')) {
+            document.getElementById('regionSelectAll').checked = true;
+            // 모든 개별 지역 체크
+            document.querySelectorAll('input[name="regionModal"]').forEach(checkbox => {
+                checkbox.checked = true;
+            });
+        } else {
+            document.getElementById('regionSelectAll').checked = false;
+            document.querySelectorAll('input[name="regionModal"]').forEach(checkbox => {
+                checkbox.checked = selectedRegions.includes(checkbox.value);
+            });
+        }
+    }
+}
+
+// 지원 가능 지역 모달 닫기
+function closeRegionModal() {
+    document.getElementById('regionModal').style.display = 'none';
+}
+
+// 전체 지역 선택/해제
+function toggleAllRegions() {
+    const selectAllCheckbox = document.getElementById('regionSelectAll');
+    const allRegionCheckboxes = document.querySelectorAll('input[name="regionModal"]');
+    
+    allRegionCheckboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+}
+
+// 개별 지역 선택 시 전체 선택 체크박스 업데이트
+function updateRegionSelectAll() {
+    const allRegionCheckboxes = document.querySelectorAll('input[name="regionModal"]');
+    const checkedCount = document.querySelectorAll('input[name="regionModal"]:checked').length;
+    const totalCount = allRegionCheckboxes.length;
+    
+    document.getElementById('regionSelectAll').checked = (checkedCount === totalCount);
+}
+
+// 지원 가능 지역 선택 확인
+function confirmRegionSelection() {
+    const selectAllChecked = document.getElementById('regionSelectAll').checked;
+    const selectedRegions = [];
+    
+    if (selectAllChecked) {
+        // 전체 선택된 경우
+        selectedRegions.push('전체');
+        document.querySelectorAll('input[name="regionModal"]').forEach(checkbox => {
+            selectedRegions.push(checkbox.value);
+        });
+    } else {
+        // 개별 선택
+        document.querySelectorAll('input[name="regionModal"]:checked').forEach(checkbox => {
+            selectedRegions.push(checkbox.value);
+        });
+    }
+    
+    if (selectedRegions.length === 0) {
+        alert('지원 가능 지역을 최소 1개 이상 선택해주세요.');
+        return;
+    }
+    
+    // 선택된 지역 표시
+    const selectedRegionText = document.getElementById('selectedRegionText');
+    const selectedRegionInput = document.getElementById('selectedRegion');
+    
+    selectedRegionText.textContent = selectedRegions.join(', ');
+    selectedRegionText.classList.remove('text-gray-400');
+    selectedRegionText.classList.add('text-gray-900');
+    selectedRegionInput.value = selectedRegions.join(',');
+    
+    closeRegionModal();
+}
+
+function resetRegistrationForm() {
+    // 사용자 구분 초기화 (학교로 기본 설정)
+    document.querySelector('input[name="regUserType"][value="school"]').checked = true;
+    
+    // 학교 필드 초기화
+    document.getElementById('regOrgName').value = '';
+    document.getElementById('schoolType').value = '';
+    document.getElementById('eduOffice').value = '';
+    
+    // 기관 필드 초기화
+    document.getElementById('regOrgNameInstitution').value = '';
+    
+    // 기관 유형 초기화
+    document.getElementById('selectedInstitutionType').value = '';
+    document.getElementById('selectedInstitutionTypeText').textContent = '기관 유형을 선택하세요';
+    document.getElementById('selectedInstitutionTypeText').classList.add('text-gray-400');
+    document.getElementById('selectedInstitutionTypeText').classList.remove('text-gray-900');
+    document.querySelectorAll('input[name="institutionTypeModal"]').forEach(cb => cb.checked = false);
+    
+    // 지원 가능 지역 초기화
+    document.getElementById('selectedRegion').value = '';
+    document.getElementById('selectedRegionText').textContent = '지원 가능 지역을 선택하세요';
+    document.getElementById('selectedRegionText').classList.add('text-gray-400');
+    document.getElementById('selectedRegionText').classList.remove('text-gray-900');
+    document.getElementById('regionSelectAll').checked = false;
+    document.querySelectorAll('input[name="regionModal"]').forEach(cb => cb.checked = false);
+    
+    // 담당자 정보 초기화
+    document.getElementById('regName').value = '';
+    
+    // 담당 업무 초기화
+    document.getElementById('selectedWork').value = '';
+    document.getElementById('selectedWorkText').textContent = '담당 업무를 선택하세요';
+    document.getElementById('selectedWorkText').classList.add('text-gray-400');
+    document.getElementById('selectedWorkText').classList.remove('text-gray-900');
+    document.querySelectorAll('input[name="workCategory"]').forEach(cb => cb.checked = false);
+    
+    // 비밀번호 초기화
+    document.getElementById('regPassword').value = '';
+    document.getElementById('regPasswordConfirm').value = '';
+    
+    // 학교 필드 표시, 기관 필드 숨김 (기본 상태)
+    document.getElementById('schoolFields').style.display = 'block';
+    document.getElementById('institutionFields').style.display = 'none';
+    
+    // 학교 관련 옵션 표시, 기관 관련 옵션 숨김
+    const principalOption = document.getElementById('workOptionPrincipal');
+    const teacherOption = document.getElementById('workOptionTeacher');
+    const adminOption = document.getElementById('workOptionAdmin');
+    const directorOption = document.getElementById('workOptionDirector');
+    const institutionAdminOption = document.getElementById('workOptionInstitutionAdmin');
+    if (principalOption) principalOption.style.display = 'block';
+    if (teacherOption) teacherOption.style.display = 'block';
+    if (adminOption) adminOption.style.display = 'block';
+    if (directorOption) directorOption.style.display = 'none';
+    if (institutionAdminOption) institutionAdminOption.style.display = 'none';
+}
+
+</script>
+
+</body>
+</html>
