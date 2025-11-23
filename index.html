@@ -1879,16 +1879,16 @@ function updateStudentTable() {
             // 전송완료 상태일 때만 진행상황 표시
             if (student.supportStatus === 'waiting') {
                 // 접수대기
-                statusButton = `<span class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg inline-block">접수대기</span>`;
+                statusButton = `<span class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg inline-block" style="min-width: 85px; text-align: center;">접수대기</span>`;
             } else if (student.supportStatus === 'inProgress') {
                 // 진행중
-                statusButton = `<span class="px-4 py-2 bg-yellow-100 text-yellow-800 text-sm rounded-lg inline-block">진행중</span>`;
+                statusButton = `<span class="px-4 py-2 bg-orange-200 text-orange-900 text-sm rounded-lg inline-block" style="min-width: 85px; text-align: center;">진행중</span>`;
             } else if (student.supportStatus === 'done') {
                 // 지원완료 - 클릭하면 지원내용 보기
-                statusButton = `<button onclick="viewSupport('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">지원완료</button>`;
+                statusButton = `<button onclick="viewSupport('${student.name}', ${student.grade}, ${student.class}, ${student.number})" class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 inline-block border-0 cursor-pointer" style="font-family: inherit; min-width: 85px; text-align: center;">지원완료</button>`;
             } else {
                 // 기본값: 접수대기
-                statusButton = `<span class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg inline-block">접수대기</span>`;
+                statusButton = `<span class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg inline-block" style="min-width: 85px; text-align: center;">접수대기</span>`;
             }
         } else {
             // 작성하기/수정하기 상태: 진행상황 비워둠
