@@ -1424,33 +1424,49 @@ let currentUserInfo = {
 const studentsData = [
     // === 화천초등학교 (초등학교) ===
     // 3학년 2반
-    { number: 15, name: '홍길동', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['학력', '복지', '상담'] },
-    { number: 16, name: '김철수', grade: 3, class: 2, school: '화천초등학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['학력'] },
-    { number: 17, name: '이영희', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'inProgress', categories: ['복지', '보건'] },
-    { number: 18, name: '박지훈', grade: 3, class: 2, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
-    { number: 19, name: '최민수', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'waiting', categories: ['상담', '영양'] },
-    { number: 20, name: '정수진', grade: 3, class: 2, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    { number: 15, name: '홍길동', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['학력', '복지', '상담'],
+      categoryDetails: { '학력': '기초학력 미달', '복지': '경제적 어려움', '상담': '또래 관계' } },
+    { number: 16, name: '김철수', grade: 3, class: 2, school: '화천초등학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['학력'],
+      categoryDetails: { '학력': '학습 지원 필요' } },
+    { number: 17, name: '이영희', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'inProgress', categories: ['복지', '보건'],
+      categoryDetails: { '복지': '경제적 어려움', '보건': '건강 관리 필요' } },
+    { number: 18, name: '박지훈', grade: 3, class: 2, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [],
+      categoryDetails: {} },
+    { number: 19, name: '최민수', grade: 3, class: 2, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'waiting', categories: ['상담', '영양'],
+      categoryDetails: { '상담': '심리 상담 필요', '영양': '식습관 지도' } },
+    { number: 20, name: '정수진', grade: 3, class: 2, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [],
+      categoryDetails: {} },
     
     // 3학년 1반
-    { number: 1, name: '한민호', grade: 3, class: 1, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['특수', '보건'] },
-    { number: 2, name: '서영미', grade: 3, class: 1, school: '화천초등학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['학력', '상담'] },
-    { number: 3, name: '윤지후', grade: 3, class: 1, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    { number: 1, name: '한민호', grade: 3, class: 1, school: '화천초등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['특수', '보건'],
+      categoryDetails: { '특수': '경계선지능', '보건': '약물 관리' } },
+    { number: 2, name: '서영미', grade: 3, class: 1, school: '화천초등학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['학력', '상담'],
+      categoryDetails: { '학력': '기초학력 미달', '상담': '또래 관계' } },
+    { number: 3, name: '윤지후', grade: 3, class: 1, school: '화천초등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [],
+      categoryDetails: {} },
     
     // === 평창중학교 (중학교) ===
     // 3학년 1반
-    { number: 1, name: '강민호', grade: 3, class: 1, school: '평창중학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'inProgress', categories: ['복지', '영양'] },
-    { number: 2, name: '손유진', grade: 3, class: 1, school: '평창중학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['상담'] },
-    { number: 3, name: '노하늘', grade: 3, class: 1, school: '평창중학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    { number: 1, name: '강민호', grade: 3, class: 1, school: '평창중학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'inProgress', categories: ['복지', '영양'],
+      categoryDetails: { '복지': '복지 지원 필요', '영양': '영양 지원 필요' } },
+    { number: 2, name: '손유진', grade: 3, class: 1, school: '평창중학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['상담'],
+      categoryDetails: { '상담': '심리 상담 필요' } },
+    { number: 3, name: '노하늘', grade: 3, class: 1, school: '평창중학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [],
+      categoryDetails: {} },
     
     // === 춘천고등학교 (고등학교) ===
     // 2학년 1반
-    { number: 1, name: '조하늘', grade: 2, class: 1, school: '춘천고등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['학력', '특수'] },
-    { number: 2, name: '백준서', grade: 2, class: 1, school: '춘천고등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] },
+    { number: 1, name: '조하늘', grade: 2, class: 1, school: '춘천고등학교', status: 'completed', teacherWritten: true, coordinatorWritten: true, supportStatus: 'done', categories: ['학력', '특수'],
+      categoryDetails: { '학력': '학습 지원 필요', '특수': 'ADHD' } },
+    { number: 2, name: '백준서', grade: 2, class: 1, school: '춘천고등학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [],
+      categoryDetails: {} },
     
     // === 강원중학교 (중학교) ===
     // 1학년 1반
-    { number: 1, name: '안서현', grade: 1, class: 1, school: '강원중학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['보건', '영양'] },
-    { number: 2, name: '황도윤', grade: 1, class: 1, school: '강원중학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [] }
+    { number: 1, name: '안서현', grade: 1, class: 1, school: '강원중학교', status: 'inProgress', teacherWritten: true, coordinatorWritten: false, supportStatus: null, categories: ['보건', '영양'],
+      categoryDetails: { '보건': '건강 관리 필요', '영양': '식습관 지도' } },
+    { number: 2, name: '황도윤', grade: 1, class: 1, school: '강원중학교', status: 'waiting', teacherWritten: false, coordinatorWritten: false, supportStatus: null, categories: [],
+      categoryDetails: {} }
 ];
 
 function showScreen(screenId) {
@@ -2280,15 +2296,21 @@ function updateViewScreen() {
     const receivedStudents = [];
     completedStudents.forEach(student => {
         student.categories.forEach(category => {
+            // categoryDetails에서 실제 입력된 항목 내용 가져오기
+            const itemDetail = (student.categoryDetails && student.categoryDetails[category]) 
+                ? student.categoryDetails[category] 
+                : `${category} 지원 필요`;
+            
             receivedStudents.push({
                 school: student.school,
                 name: student.name,
                 grade: `${student.grade}-${student.class}`,
                 category: category,
-                items: `${category} 지원 필요`,
+                items: itemDetail,
                 writer: '담임교사',
                 date: '2025.11.05',
-                originalStudent: student
+                originalStudent: student,
+                studentKey: `${student.school}-${student.grade}-${student.class}-${student.name}` // 학생 고유 키
             });
         });
     });
@@ -2352,6 +2374,18 @@ function updateViewTable(students, userWork, userRole) {
         '특수': 'bg-indigo-100 text-indigo-800'
     };
     
+    // 같은 학생 그룹화를 위해 studentKey별로 카운트
+    const studentRowCounts = {};
+    filteredStudents.forEach(student => {
+        if (!studentRowCounts[student.studentKey]) {
+            studentRowCounts[student.studentKey] = 0;
+        }
+        studentRowCounts[student.studentKey]++;
+    });
+    
+    // 이미 렌더링된 학생 추적
+    const renderedFirstRow = {};
+    
     filteredStudents.forEach((student, index) => {
         const row = document.createElement('tr');
         row.className = 'hover:bg-indigo-50 cursor-pointer transition';
@@ -2365,20 +2399,42 @@ function updateViewTable(students, userWork, userRole) {
             ? 'px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 text-gray-400 text-xs sm:text-sm rounded-lg cursor-not-allowed'
             : 'px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-200 text-gray-700 text-xs sm:text-sm rounded-lg hover:bg-gray-300';
         
-        row.innerHTML = `
-            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${simplifySchoolName(student.school || '화천초')}</td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.grade}</td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4"><div class="font-medium text-sm sm:text-base text-gray-900">${student.name}</div></td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4">
-                <span class="px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${colorClass}">${student.category}</span>
-            </td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-900">${student.items}</td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.writer}</td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.date}</td>
-            <td class="px-3 sm:px-6 py-3 sm:py-4">
-                <button onclick="changeStatus(${index})" class="${buttonClass}" id="statusBtn-${index}">접수대기</button>
-            </td>
-        `;
+        const rowCount = studentRowCounts[student.studentKey];
+        const isFirstRowForStudent = !renderedFirstRow[student.studentKey];
+        
+        if (isFirstRowForStudent) {
+            renderedFirstRow[student.studentKey] = true;
+            
+            // 첫 번째 행: 학교, 학년반, 이름에 rowspan 적용
+            row.innerHTML = `
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500 align-top" rowspan="${rowCount}">${simplifySchoolName(student.school || '화천초')}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500 align-top" rowspan="${rowCount}">${student.grade}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 align-top" rowspan="${rowCount}"><div class="font-medium text-sm sm:text-base text-gray-900">${student.name}</div></td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4">
+                    <span class="px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${colorClass}">${student.category}</span>
+                </td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-900">${student.items}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.writer}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.date}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4">
+                    <button onclick="changeStatus(${index})" class="${buttonClass}" id="statusBtn-${index}">접수대기</button>
+                </td>
+            `;
+        } else {
+            // 이후 행: 학교, 학년반, 이름 없이 카테고리부터 시작
+            row.innerHTML = `
+                <td class="px-3 sm:px-6 py-3 sm:py-4">
+                    <span class="px-2 sm:px-3 py-1 text-xs font-semibold rounded-full ${colorClass}">${student.category}</span>
+                </td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-900">${student.items}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.writer}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-500">${student.date}</td>
+                <td class="px-3 sm:px-6 py-3 sm:py-4">
+                    <button onclick="changeStatus(${index})" class="${buttonClass}" id="statusBtn-${index}">접수대기</button>
+                </td>
+            `;
+        }
+        
         tbody.appendChild(row);
     });
 }
